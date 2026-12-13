@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+local.properties
+.idea/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+app/build/
+*.apk
+*.aab
+/*.xml
+/*.db
+/*.db-*
+/*.png
+.tmp-*
+.ui-*
