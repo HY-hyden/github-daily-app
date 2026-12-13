@@ -93,14 +93,16 @@ fun ProjectCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (growth != null) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = formatGrowth(growth),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (growth >= 0) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
-                    )
-                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = growth?.let(::formatGrowth) ?: "—",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = when {
+                        growth == null -> MaterialTheme.colorScheme.onSurfaceVariant
+                        growth >= 0 -> Color(0xFF2E7D32)
+                        else -> MaterialTheme.colorScheme.error
+                    },
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))

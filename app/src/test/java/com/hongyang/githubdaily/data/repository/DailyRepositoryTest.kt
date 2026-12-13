@@ -48,6 +48,7 @@ class DailyRepositoryTest {
         assertEquals(15, dao.lastAtomicProjects.size)
         assertEquals(15, dao.lastAtomicItems.size)
         assertEquals("owner/repo-1", dao.lastAtomicProjects.first().fullName)
+        assertEquals("AI工具", dao.lastAtomicProjects.first().category)
         assertEquals(1L, dao.lastAtomicItems.first().stars)
     }
 
@@ -154,7 +155,7 @@ class DailyRepositoryTest {
     private fun validJson(schemaVersion: Int = 1): String {
         val items = (1..15).joinToString(",") { i ->
             """
-            {"id":"owner/repo-$i","rank":$i,"full_name":"owner/repo-$i","url":"https://github.com/owner/repo-$i","stars":$i,"language":"Rust","description":"desc"}
+            {"id":"owner/repo-$i","rank":$i,"full_name":"owner/repo-$i","url":"https://github.com/owner/repo-$i","stars":$i,"language":"Rust","description":"desc","category":"AI工具"}
             """.trimIndent()
         }
         return """

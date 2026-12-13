@@ -30,11 +30,12 @@ abstract class GitHubDailyDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE projects ADD COLUMN plainSummary TEXT")
                 db.execSQL("ALTER TABLE projects ADD COLUMN aiOneLiner TEXT")
+                db.execSQL("ALTER TABLE projects ADD COLUMN category TEXT")
                 db.execSQL("ALTER TABLE snapshot_items ADD COLUMN stars INTEGER NOT NULL DEFAULT 0")
                 db.execSQL(
-                    "UPDATE snapshot_items SET stars = (" +
+                    "UPDATE snapshot_items SET stars = COALESCE((" +
                         "SELECT projects.stars FROM projects " +
-                        "WHERE projects.id = snapshot_items.projectId)"
+                        "WHERE projects.id = snapshot_items.projectId), 0)"
                 )
             }
         }

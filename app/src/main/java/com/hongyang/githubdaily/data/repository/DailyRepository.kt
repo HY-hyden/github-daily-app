@@ -47,4 +47,5 @@ fun DailyProject.toEntity(): ProjectEntity = ProjectEntity(
     description = description,
     plainSummary = plainSummary,
     aiOneLiner = aiOneLiner,
+    category = category.trim().ifEmpty { null },
 )

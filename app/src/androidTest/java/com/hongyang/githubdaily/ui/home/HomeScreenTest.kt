@@ -3,12 +3,13 @@ package com.hongyang.githubdaily.ui.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performSemanticsAction
 import com.hongyang.githubdaily.domain.model.DailyProject
 import com.hongyang.githubdaily.ui.components.ProjectCard
 import org.junit.Assert.assertEquals
@@ -88,6 +89,27 @@ class HomeScreenTest {
     }
 
     @Test
+    fun cardShowsDashWhenGrowthIsNull() {
+        composeTestRule.setContent {
+            ProjectCard(
+                project = DailyProject(
+                    id = "owner/repo",
+                    rank = 1,
+                    fullName = "owner/repo",
+                    url = "https://github.com/owner/repo",
+                    stars = 12,
+                    language = "Kotlin",
+                    description = "项目描述",
+                ),
+                onClick = {},
+                growth = null,
+            )
+        }
+
+        composeTestRule.onNodeWithText("—").assertIsDisplayed()
+    }
+
+    @Test
     fun homeContentShowsHeaderFiltersSelectionAndCallbacks() {
         var clickedId: String? = null
         var longClickedId: String? = null
@@ -117,7 +139,7 @@ class HomeScreenTest {
         composeTestRule.onNodeWithText("已选 1 项").assertIsDisplayed()
 
         composeTestRule.onNodeWithText("#3").performClick()
-        composeTestRule.onNodeWithText("#3").performTouchInput { longClick() }
+        composeTestRule.onNodeWithText("#3").performSemanticsAction(SemanticsActions.OnLongClick)
         composeTestRule.runOnIdle {
             assertEquals("owner/repo", clickedId)
             assertEquals("owner/repo", longClickedId)
@@ -150,18 +172,94 @@ class HomeScreenTest {
         composeTestRule.onNodeWithText("重试").assertIsDisplayed()
     }
 
-    private fun sampleHomeProject(): HomeProject = HomeProject(
-        id = "owner/repo",
+    @Test
+    fun selectingCategoryChipChangesDisplayedCards() {
+        val aiProject = sampleHomeProject(
+            id = "owner/ai",
+            fullName = "owner/ai-tool",
+            summary = "AI 项目摘要",
+            category = HomeCategory.AI,
+        )
+        val devProject = sampleHomeProject(
+            id = "owner/dev",
+            fullName = "owner/dev-tool",
+            summary = "开发项目摘要",
+            category = HomeCategory.DEV,
+        )
+        val allProjects = listOf(aiProject, devProject)
+        var state by mutableStateOf(
+            HomeUiState(date = "2026-12-13", projects = allProjects),
+        )
+
+        composeTestRule.setContent {
+            HomeContent(
+                state = state,
+                onProjectClick = {},
+                onProjectLongClick = {},
+                onFavoriteClick = {},
+                onSearchClick = {},
+                onRefresh = {},
+                onPeriodChange = {},
+                onCategoryChange = { category ->
+                    state = state.copy(
+                        category = category,
+                        projects = allProjects.filter { category.matchesProject(it.category) },
+                    )
+                },
+                onClearSelection = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText("AI 项目摘要").assertIsDisplayed()
+        composeTestRule.onNodeWithText("开发项目摘要").assertIsDisplayed()
+
+        composeTestRule.onNodeWithText("AI").performClick()
+        composeTestRule.onNodeWithText("AI 项目摘要").assertIsDisplayed()
+        composeTestRule.onNodeWithText("开发项目摘要").assertDoesNotExist()
+
+        composeTestRule.onNodeWithText("开发").performClick()
+        composeTestRule.onNodeWithText("AI 项目摘要").assertDoesNotExist()
+        composeTestRule.onNodeWithText("开发项目摘要").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeContentShowsLoadingStateWithoutEmptyState() {
+        composeTestRule.setContent {
+            HomeContent(
+                state = HomeUiState(isRefreshing = true),
+                onProjectClick = {},
+                onProjectLongClick = {},
+                onFavoriteClick = {},
+                onSearchClick = {},
+                onRefresh = {},
+                onPeriodChange = {},
+                onCategoryChange = {},
+                onClearSelection = {},
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("加载中").assertIsDisplayed()
+        composeTestRule.onNodeWithText("暂无数据").assertDoesNotExist()
+    }
+
+    private fun sampleHomeProject(
+        id: String = "owner/repo",
+        fullName: String = "owner/repo",
+        summary: String = "大白话摘要",
+        category: HomeCategory? = HomeCategory.DEV,
+    ): HomeProject = HomeProject(
+        id = id,
         rank = 3,
-        fullName = "owner/repo",
+        fullName = fullName,
         url = "https://github.com/owner/repo",
         stars = 7300,
         language = "Kotlin",
         description = "项目描述",
-        plainSummary = "大白话摘要",
+        plainSummary = summary,
         aiOneLiner = "AI 一句话摘要",
         growth = 12,
         usability = "需看说明",
         difficulty = "难度未知",
+        category = category,
     )
 }

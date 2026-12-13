@@ -28,16 +28,6 @@ enum class HomePeriod(val label: String) {
     MONTH("本月"),
 }
 
-enum class HomeCategory(val label: String) {
-    ALL("全部"),
-    AI("AI"),
-    DEV("开发"),
-    SYSTEM("系统"),
-    MOBILE("手机"),
-    MEDIA("影音"),
-    EFFICIENCY("效率"),
-}
-
 data class HomeProject(
     val id: String,
     val rank: Int,
@@ -51,6 +41,7 @@ data class HomeProject(
     val growth: Long?,
     val usability: String,
     val difficulty: String,
+    val category: HomeCategory? = null,
 )
 
 data class HomeUiState(
@@ -157,12 +148,14 @@ class HomeViewModel @Inject constructor(
                 growth = before?.let { ranked.project.stars - it },
                 usability = DEFAULT_USABILITY,
                 difficulty = DEFAULT_DIFFICULTY,
+                category = resolveHomeCategory(
+                    rawCategory = ranked.project.category,
+                    fullName = ranked.project.fullName,
+                    description = ranked.project.description,
+                ),
             )
-        }
+        }.filter { category.matchesProject(it.category) }
 
-        // Structured category (AI/开发/系统/手机/影音/效率) is not part of the
-        // current JSON contract, so every project passes every filter for now.
-        // The chip selection is still surfaced in HomeUiState for later tasks.
         HomeCore(
             date = latestDate,
             projects = homeProjects,
