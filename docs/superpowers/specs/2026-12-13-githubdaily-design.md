@@ -380,3 +380,73 @@ Compose UI 测试：
 - 断网时仍可浏览已缓存内容
 - 收藏、笔记和标签进入备份并可恢复
 - App 不包含任何 AI 或 GitHub 私密密钥
+
+## 13. 云端数据发布与网站统一
+
+### 13.1 唯一数据源
+
+云端日报生成一份 `latest.json`，QQ 邮箱、网站和 Android App 都以这份 JSON 为唯一数据源，避免出现三份不同的榜单。
+
+私有仓库 `HY-hyden/github-daily-report` 负责：
+
+- 获取 GitHub 数据
+- 调用 DeepSeek 生成中文解释
+- 生成 HTML 邮件
+- 生成 `latest.json`
+- 生成 `history/YYYY-MM-DD.json`
+
+公开仓库 `HY-hyden/github-daily-data` 只保存公开数据：
+
+```text
+latest.json
+history/2026-12-13.json
+history/2026-12-14.json
+```
+
+公开仓库不包含：
+
+- QQ 邮箱授权码
+- DeepSeek API Key
+- 用户笔记、收藏和标签
+- 任何个人隐私数据
+
+### 13.2 发布方式
+
+私有仓库的 GitHub Actions 通过只写部署密钥把 JSON 推送到公开数据仓库。部署密钥只允许写入 `github-daily-data`，不能访问其他仓库。
+
+### 13.3 网站日报页
+
+本地网站新增“日报”页面，读取：
+
+```text
+https://raw.githubusercontent.com/HY-hyden/github-daily-data/main/latest.json
+```
+
+日报页展示与 QQ 邮件完全相同的 15 个项目。原有 GitHub Trending 看板继续保留，用于自主筛选和探索。
+
+### 13.4 刷新规则
+
+- 每天 09:00 生成一份新快照
+- 当天多次刷新只读取同一份快照，不随机换榜
+- 第二天生成新快照后才更新 15 个项目
+- 历史快照按日期保留
+- 第一版不提供“换一批”功能，避免 AI 成本和榜单不稳定
+- 断网或接口失败时显示缓存数据和上次更新时间
+- 新 JSON 格式错误时不覆盖旧缓存
+
+### 13.5 App 同步
+
+Android App 使用 WorkManager 每天检查 `latest.json`：
+
+- 有新日期则写入 Room
+- 没有新日期则保留当前 15 个项目
+- 同步失败不清空旧数据
+- 超过 48 小时未更新时显示“数据可能过期”
+- 新快照到达后发送本地通知
+
+### 13.6 验收补充
+
+- 同一天的 QQ 邮件、网站日报页和 App 显示同一批 15 个项目
+- 网站和 App 都能看到相同的日期和来源说明
+- 电脑关机时 QQ 邮件仍由 GitHub Actions 发送
+- 公开数据仓库中不存在任何密钥或个人数据
