@@ -1,6 +1,8 @@
 package com.hongyang.githubdaily.data.repository
 
 import com.hongyang.githubdaily.data.local.dao.DailyDao
+import com.hongyang.githubdaily.data.local.dao.ProjectStars
+import com.hongyang.githubdaily.data.local.dao.RankedProject
 import com.hongyang.githubdaily.data.local.entity.FavoriteEntity
 import com.hongyang.githubdaily.data.local.entity.NoteEntity
 import com.hongyang.githubdaily.data.local.entity.ProjectEntity
@@ -46,6 +48,7 @@ class DailyRepositoryTest {
         assertEquals(15, dao.lastAtomicProjects.size)
         assertEquals(15, dao.lastAtomicItems.size)
         assertEquals("owner/repo-1", dao.lastAtomicProjects.first().fullName)
+        assertEquals(1L, dao.lastAtomicItems.first().stars)
     }
 
     @Test
@@ -124,6 +127,11 @@ class DailyRepositoryTest {
 
         override suspend fun getSnapshot(date: String): SnapshotEntity? = null
         override fun observeSnapshots(): Flow<List<SnapshotEntity>> = flowOf(emptyList())
+        override suspend fun getLatestDate(): String? = currentDate
+        override fun observeSnapshotDates(): Flow<List<String>> = flowOf(emptyList())
+        override fun observeLatestRankedProjects(): Flow<List<RankedProject>> = flowOf(emptyList())
+        override fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>> = flowOf(emptyList())
+        override suspend fun getStarsForDate(date: String): List<ProjectStars> = emptyList()
         override suspend fun getProject(id: String): ProjectEntity? = null
         override suspend fun getItems(date: String): List<SnapshotItemEntity> = emptyList()
         override suspend fun getProjectsForDate(date: String): List<ProjectEntity> = emptyList()

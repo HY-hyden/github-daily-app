@@ -20,7 +20,7 @@ class DailyRepository(
         dao.upsertSnapshotAtomic(
             snapshot = snapshot.toEntity(),
             projects = snapshot.items.map { it.toEntity() },
-            items = snapshot.items.map { SnapshotItemEntity(snapshot.date, it.id, it.rank) },
+            items = snapshot.items.map { SnapshotItemEntity(snapshot.date, it.id, it.rank, it.stars) },
         )
         SyncResult.Success(snapshot)
     } catch (e: CancellationException) {
@@ -45,4 +45,6 @@ fun DailyProject.toEntity(): ProjectEntity = ProjectEntity(
     stars = stars,
     language = language,
     description = description,
+    plainSummary = plainSummary,
+    aiOneLiner = aiOneLiner,
 )

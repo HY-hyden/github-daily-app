@@ -40,6 +40,49 @@ interface DailyDao {
     @Query("SELECT * FROM snapshots ORDER BY date DESC")
     fun observeSnapshots(): Flow<List<SnapshotEntity>>
 
+    @Query("SELECT MAX(date) FROM snapshots")
+    suspend fun getLatestDate(): String?
+
+    @Query("SELECT date FROM snapshots ORDER BY date DESC")
+    fun observeSnapshotDates(): Flow<List<String>>
+
+    @Query(
+        """
+        SELECT projects.*, snapshot_items.rank AS rank
+        FROM projects
+        INNER JOIN snapshot_items ON projects.id = snapshot_items.projectId
+        WHERE snapshot_items.date = (SELECT MAX(date) FROM snapshots)
+        ORDER BY snapshot_items.rank ASC
+        """
+    )
+    fun observeLatestRankedProjects(): Flow<List<RankedProject>>
+
+    @Query(
+        """
+        SELECT p.*, t.rank AS rank
+        FROM projects p
+        INNER JOIN snapshot_items t ON t.projectId = p.id
+        WHERE t.date >= :since
+          AND t.date = (
+              SELECT MAX(t2.date)
+              FROM snapshot_items t2
+              WHERE t2.projectId = p.id AND t2.date >= :since
+          )
+        ORDER BY p.stars DESC
+        """
+    )
+    fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>>
+
+    @Query(
+        """
+        SELECT snapshot_items.projectId AS id, snapshot_items.stars AS stars
+        FROM projects
+        INNER JOIN snapshot_items ON projects.id = snapshot_items.projectId
+        WHERE snapshot_items.date = :date
+        """
+    )
+    suspend fun getStarsForDate(date: String): List<ProjectStars>
+
     @Query("SELECT * FROM projects WHERE id = :id")
     suspend fun getProject(id: String): ProjectEntity?
 

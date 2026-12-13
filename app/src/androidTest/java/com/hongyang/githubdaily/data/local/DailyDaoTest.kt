@@ -121,4 +121,39 @@ class DailyDaoTest {
         assertNull(dao.getFavorite("owner/repo"))
         assertNull(dao.getNote("owner/repo"))
     }
+
+    @Test
+    fun rankedQueriesUseSnapshotRanksAndPreserveHistoricalStars() = runTest {
+        val earlierDate = "2026-12-12"
+        val latestDate = "2026-12-13"
+        val projects = listOf(
+            ProjectEntity("owner/a", "owner/a", "https://github.com/owner/a", 130L, "Kotlin", "a"),
+            ProjectEntity("owner/b", "owner/b", "https://github.com/owner/b", 90L, "Java", "b"),
+        )
+
+        dao.upsertSnapshot(SnapshotEntity(earlierDate, "earlier", "source", "<html/>", 1L))
+        dao.upsertSnapshot(SnapshotEntity(latestDate, "latest", "source", "<html/>", 2L))
+        dao.upsertProjects(projects)
+        dao.upsertItems(
+            listOf(
+                SnapshotItemEntity(earlierDate, "owner/a", rank = 2, stars = 70L),
+                SnapshotItemEntity(earlierDate, "owner/b", rank = 1, stars = 50L),
+                SnapshotItemEntity(latestDate, "owner/a", rank = 1, stars = 130L),
+                SnapshotItemEntity(latestDate, "owner/b", rank = 2, stars = 90L),
+            )
+        )
+
+        val latest = dao.observeLatestRankedProjects().first()
+        assertEquals(listOf("owner/a", "owner/b"), latest.map { it.project.id })
+        assertEquals(listOf(1, 2), latest.map { it.rank })
+
+        val historicalStars = dao.getStarsForDate(earlierDate)
+            .associate { it.id to it.stars }
+        assertEquals(70L, historicalStars["owner/a"])
+        assertEquals(50L, historicalStars["owner/b"])
+
+        val since = dao.observeRankedProjectsSince(earlierDate).first()
+        assertEquals(listOf("owner/a", "owner/b"), since.map { it.project.id })
+        assertEquals(listOf(1, 2), since.map { it.rank })
+    }
 }

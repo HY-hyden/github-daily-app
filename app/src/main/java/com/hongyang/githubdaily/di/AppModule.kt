@@ -29,7 +29,9 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): GitHubDailyDatabase =
-        Room.databaseBuilder(context, GitHubDailyDatabase::class.java, "github_daily.db").build()
+        Room.databaseBuilder(context, GitHubDailyDatabase::class.java, "github_daily.db")
+            .addMigrations(GitHubDailyDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideDailyDao(db: GitHubDailyDatabase): DailyDao = db.dailyDao()

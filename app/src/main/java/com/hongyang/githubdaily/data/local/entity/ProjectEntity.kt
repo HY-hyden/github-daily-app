@@ -12,4 +12,6 @@ data class ProjectEntity(
     val stars: Long,
     val language: String,
     val description: String,
+    val plainSummary: String? = null,
+    val aiOneLiner: String? = null,
 )

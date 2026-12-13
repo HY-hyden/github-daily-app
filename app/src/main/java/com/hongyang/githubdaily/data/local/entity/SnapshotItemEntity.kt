@@ -7,4 +7,5 @@ data class SnapshotItemEntity(
     val date: String,
     val projectId: String,
     val rank: Int,
+    val stars: Long = 0L,
 )
