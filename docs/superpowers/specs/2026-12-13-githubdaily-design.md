@@ -450,3 +450,15 @@ Android App 使用 WorkManager 每天检查 `latest.json`：
 - 网站和 App 都能看到相同的日期和来源说明
 - 电脑关机时 QQ 邮件仍由 GitHub Actions 发送
 - 公开数据仓库中不存在任何密钥或个人数据
+
+## 14. 最终交付范围更新（2026-12-13）
+
+最终交付只保留 Android App `GitHubDaily`。
+
+- 网站日报页不再是交付目标。
+- QQ 邮箱日报不再是最终交付目标。
+- GitHub Actions 云端任务继续保留，只负责生成并发布公开的 `latest.json` 和历史快照。
+- Android App 读取 `latest.json`，在本地 Room 中缓存。
+- AI 总结继续在云端生成，手机端不保存 DeepSeek API Key。
+- 在 Android App 完成并通过测试前，QQ 邮件可以临时保留作为备用；App 发布后停用。
+- 现有网站看板作为过渡工具保留，不再继续开发日报页面。
