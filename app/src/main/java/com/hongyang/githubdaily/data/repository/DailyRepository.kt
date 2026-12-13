@@ -8,21 +8,25 @@ import com.hongyang.githubdaily.data.remote.DailyApi
 import com.hongyang.githubdaily.data.remote.parseDailySnapshot
 import com.hongyang.githubdaily.domain.model.DailyProject
 import com.hongyang.githubdaily.domain.model.DailySnapshot
-
-typealias SyncResult = Result<DailySnapshot>
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 class DailyRepository(
     private val api: DailyApi,
     private val dao: DailyDao,
 ) {
-    suspend fun syncLatest(): SyncResult = runCatching {
+    suspend fun syncLatest(): SyncResult = try {
         val snapshot = parseDailySnapshot(api.fetchLatest())
         dao.upsertSnapshotAtomic(
             snapshot = snapshot.toEntity(),
             projects = snapshot.items.map { it.toEntity() },
             items = snapshot.items.map { SnapshotItemEntity(snapshot.date, it.id, it.rank) },
         )
-        snapshot
+        SyncResult.Success(snapshot)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        SyncResult.Failure(e, retryable = e is IOException)
     }
 }
 

@@ -7,12 +7,15 @@ import com.hongyang.githubdaily.data.local.entity.ProjectEntity
 import com.hongyang.githubdaily.data.local.entity.SnapshotEntity
 import com.hongyang.githubdaily.data.local.entity.SnapshotItemEntity
 import com.hongyang.githubdaily.data.remote.DailyApi
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,9 +26,12 @@ class DailyRepositoryTest {
         val dao = fakeDaoWithExistingSnapshot()
         val repo = DailyRepository(api = FakeApi("bad json"), dao = dao)
 
-        assertTrue(repo.syncLatest().isFailure)
+        val result = repo.syncLatest()
+
+        assertTrue(result.isFailure)
         assertEquals("2026-12-13", dao.currentDate)
         assertFalse(dao.atomicWriteHappened)
+        assertFalse((result as SyncResult.Failure).retryable)
     }
 
     @Test
@@ -52,8 +58,41 @@ class DailyRepositoryTest {
         assertFalse(dao.atomicWriteHappened)
     }
 
-    private class FakeApi(private val payload: String) : DailyApi(OkHttpClient()) {
-        override suspend fun fetchLatest(): String = payload
+    @Test
+    fun networkFailureIsRetryable() = runTest {
+        val dao = fakeDaoWithExistingSnapshot()
+        val repo = DailyRepository(api = FakeApi(failure = IOException("network down")), dao = dao)
+
+        val result = repo.syncLatest()
+
+        assertTrue(result.isFailure)
+        assertTrue((result as SyncResult.Failure).retryable)
+        assertFalse(dao.atomicWriteHappened)
+    }
+
+    @Test
+    fun cancellationIsRethrownNotSwallowed() = runTest {
+        val repo = DailyRepository(api = FakeApi(failure = CancellationException("cancelled")), dao = fakeDao())
+
+        val error: Throwable? = try {
+            repo.syncLatest()
+            null
+        } catch (e: CancellationException) {
+            e
+        }
+
+        assertNotNull(error)
+        assertEquals("cancelled", error?.message)
+    }
+
+    private class FakeApi(
+        private val payload: String? = null,
+        private val failure: Throwable? = null,
+    ) : DailyApi(OkHttpClient()) {
+        override suspend fun fetchLatest(): String {
+            failure?.let { throw it }
+            return payload ?: throw IllegalStateException("FakeApi has no payload")
+        }
     }
 
     private class FakeDailyDao : DailyDao {
@@ -101,6 +140,8 @@ class DailyRepositoryTest {
 
     private fun fakeDaoWithExistingSnapshot(): FakeDailyDao =
         FakeDailyDao().apply { currentDate = "2026-12-13" }
+
+    private fun fakeDao(): FakeDailyDao = FakeDailyDao()
 
     private fun validJson(schemaVersion: Int = 1): String {
         val items = (1..15).joinToString(",") { i ->

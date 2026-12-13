@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.hongyang.githubdaily.data.repository.DailyRepository
+import com.hongyang.githubdaily.data.repository.SyncResult
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
@@ -21,8 +22,10 @@ class DailySyncWorker @AssistedInject constructor(
     private val repository: DailyRepository,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result =
-        if (repository.syncLatest().isSuccess) Result.success() else Result.retry()
+    override suspend fun doWork(): Result = when (val result = repository.syncLatest()) {
+        is SyncResult.Success -> Result.success()
+        is SyncResult.Failure -> if (result.retryable) Result.retry() else Result.failure()
+    }
 
     companion object {
         private const val UNIQUE_WORK_NAME = "daily_sync"
