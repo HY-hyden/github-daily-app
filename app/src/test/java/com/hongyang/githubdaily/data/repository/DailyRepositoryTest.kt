@@ -1,0 +1,122 @@
+package com.hongyang.githubdaily.data.repository
+
+import com.hongyang.githubdaily.data.local.dao.DailyDao
+import com.hongyang.githubdaily.data.local.entity.FavoriteEntity
+import com.hongyang.githubdaily.data.local.entity.NoteEntity
+import com.hongyang.githubdaily.data.local.entity.ProjectEntity
+import com.hongyang.githubdaily.data.local.entity.SnapshotEntity
+import com.hongyang.githubdaily.data.local.entity.SnapshotItemEntity
+import com.hongyang.githubdaily.data.remote.DailyApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DailyRepositoryTest {
+
+    @Test
+    fun invalidJsonDoesNotOverwriteCache() = runTest {
+        val dao = fakeDaoWithExistingSnapshot()
+        val repo = DailyRepository(api = FakeApi("bad json"), dao = dao)
+
+        assertTrue(repo.syncLatest().isFailure)
+        assertEquals("2026-12-13", dao.currentDate)
+        assertFalse(dao.atomicWriteHappened)
+    }
+
+    @Test
+    fun validJsonPersistsSnapshotAtomically() = runTest {
+        val dao = fakeDaoWithExistingSnapshot()
+        val repo = DailyRepository(api = FakeApi(validJson()), dao = dao)
+
+        val result = repo.syncLatest()
+
+        assertTrue(result.isSuccess)
+        assertEquals("2026-12-13", dao.lastAtomicSnapshot?.date)
+        assertEquals(15, dao.lastAtomicProjects.size)
+        assertEquals(15, dao.lastAtomicItems.size)
+        assertEquals("owner/repo-1", dao.lastAtomicProjects.first().fullName)
+    }
+
+    @Test
+    fun invalidSchemaDoesNotOverwriteCache() = runTest {
+        val dao = fakeDaoWithExistingSnapshot()
+        val repo = DailyRepository(api = FakeApi(validJson(schemaVersion = 2)), dao = dao)
+
+        assertTrue(repo.syncLatest().isFailure)
+        assertEquals("2026-12-13", dao.currentDate)
+        assertFalse(dao.atomicWriteHappened)
+    }
+
+    private class FakeApi(private val payload: String) : DailyApi(OkHttpClient()) {
+        override suspend fun fetchLatest(): String = payload
+    }
+
+    private class FakeDailyDao : DailyDao {
+        var currentDate: String? = null
+        var atomicWriteHappened = false
+        var lastAtomicSnapshot: SnapshotEntity? = null
+        var lastAtomicProjects: List<ProjectEntity> = emptyList()
+        var lastAtomicItems: List<SnapshotItemEntity> = emptyList()
+
+        override suspend fun upsertSnapshot(snapshot: SnapshotEntity) {
+            currentDate = snapshot.date
+        }
+
+        override suspend fun upsertProjects(projects: List<ProjectEntity>) = Unit
+
+        override suspend fun upsertItems(items: List<SnapshotItemEntity>) = Unit
+
+        override suspend fun upsertSnapshotAtomic(
+            snapshot: SnapshotEntity,
+            projects: List<ProjectEntity>,
+            items: List<SnapshotItemEntity>,
+        ) {
+            atomicWriteHappened = true
+            lastAtomicSnapshot = snapshot
+            lastAtomicProjects = projects
+            lastAtomicItems = items
+            currentDate = snapshot.date
+        }
+
+        override suspend fun getSnapshot(date: String): SnapshotEntity? = null
+        override fun observeSnapshots(): Flow<List<SnapshotEntity>> = flowOf(emptyList())
+        override suspend fun getProject(id: String): ProjectEntity? = null
+        override suspend fun getItems(date: String): List<SnapshotItemEntity> = emptyList()
+        override suspend fun getProjectsForDate(date: String): List<ProjectEntity> = emptyList()
+        override suspend fun upsertFavorite(favorite: FavoriteEntity) = Unit
+        override suspend fun getFavorite(fullName: String): FavoriteEntity? = null
+        override fun observeFavorites(): Flow<List<FavoriteEntity>> = flowOf(emptyList())
+        override suspend fun countFavorites(): Int = 0
+        override suspend fun deleteFavorite(fullName: String) = Unit
+        override suspend fun upsertNote(note: NoteEntity) = Unit
+        override suspend fun getNote(fullName: String): NoteEntity? = null
+        override fun observeNotes(): Flow<List<NoteEntity>> = flowOf(emptyList())
+        override suspend fun deleteNote(fullName: String) = Unit
+    }
+
+    private fun fakeDaoWithExistingSnapshot(): FakeDailyDao =
+        FakeDailyDao().apply { currentDate = "2026-12-13" }
+
+    private fun validJson(schemaVersion: Int = 1): String {
+        val items = (1..15).joinToString(",") { i ->
+            """
+            {"id":"owner/repo-$i","rank":$i,"full_name":"owner/repo-$i","url":"https://github.com/owner/repo-$i","stars":$i,"language":"Rust","description":"desc"}
+            """.trimIndent()
+        }
+        return """
+        {
+          "schema_version": $schemaVersion,
+          "date": "2026-12-13",
+          "generated_at": "2026-12-13T09:00:00+08:00",
+          "source_note": "source",
+          "report_html": "<html></html>",
+          "items": [$items]
+        }
+        """.trimIndent()
+    }
+}

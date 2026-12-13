@@ -77,6 +77,25 @@ class DailyDaoTest {
     }
 
     @Test
+    fun upsertSnapshotAtomicWritesSnapshotProjectsAndItems() = runTest {
+        val snapshot = SnapshotEntity("2026-12-13", "now", "source", "<html></html>", 1L)
+        val projects = listOf(
+            ProjectEntity("owner/repo", "owner/repo", "https://github.com/owner/repo", 100L, "Kotlin", "desc"),
+            ProjectEntity("owner/two", "owner/two", "https://github.com/owner/two", 50L, "Java", "desc2"),
+        )
+        val items = listOf(
+            SnapshotItemEntity("2026-12-13", "owner/repo", 1),
+            SnapshotItemEntity("2026-12-13", "owner/two", 2),
+        )
+
+        dao.upsertSnapshotAtomic(snapshot, projects, items)
+
+        assertEquals("2026-12-13", dao.getSnapshot("2026-12-13")?.date)
+        assertEquals(listOf("owner/repo", "owner/two"), dao.getProjectsForDate("2026-12-13").map { it.id })
+        assertEquals(listOf("owner/repo", "owner/two"), dao.getItems("2026-12-13").map { it.projectId })
+    }
+
+    @Test
     fun favoriteAndNoteRoundTrip() = runTest {
         val now = System.currentTimeMillis()
         dao.upsertFavorite(FavoriteEntity("owner/repo", now))
@@ -103,4 +122,3 @@ class DailyDaoTest {
         assertNull(dao.getNote("owner/repo"))
     }
 }
-

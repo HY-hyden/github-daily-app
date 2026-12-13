@@ -2,6 +2,7 @@ package com.hongyang.githubdaily.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import com.hongyang.githubdaily.data.local.entity.FavoriteEntity
 import com.hongyang.githubdaily.data.local.entity.NoteEntity
@@ -21,6 +22,17 @@ interface DailyDao {
 
     @Upsert
     suspend fun upsertItems(items: List<SnapshotItemEntity>)
+
+    @Transaction
+    suspend fun upsertSnapshotAtomic(
+        snapshot: SnapshotEntity,
+        projects: List<ProjectEntity>,
+        items: List<SnapshotItemEntity>,
+    ) {
+        upsertSnapshot(snapshot)
+        upsertProjects(projects)
+        upsertItems(items)
+    }
 
     @Query("SELECT * FROM snapshots WHERE date = :date")
     suspend fun getSnapshot(date: String): SnapshotEntity?
