@@ -15,7 +15,7 @@ class DailyJsonParserTest {
           "source_note": "source",
           "report_html": "<html></html>",
           "items": [${(1..15).joinToString(",") { i ->
-            "{\"id\":\"owner/repo-$i\",\"rank\":$i,\"full_name\":\"owner/repo-$i\",\"url\":\"https://github.com/owner/repo-$i\",\"stars\":$i,\"language\":\"Rust\",\"description\":\"desc\"}"
+            "{\"id\":\"owner/repo-$i\",\"rank\":$i,\"full_name\":\"owner/repo-$i\",\"url\":\"https://github.com/owner/repo-$i\",\"stars\":$i,\"language\":\"Rust\",\"description\":\"desc\",\"plain_summary\":\"plain-$i\",\"ai_one_liner\":\"ai-$i\"}"
           }}]
         }
         """.trimIndent()
@@ -24,6 +24,28 @@ class DailyJsonParserTest {
         assertEquals(1, snapshot.schemaVersion)
         assertEquals(15, snapshot.items.size)
         assertEquals("owner/repo-1", snapshot.items.first().fullName)
+        assertEquals("plain-1", snapshot.items.first().plainSummary)
+        assertEquals("ai-1", snapshot.items.first().aiOneLiner)
+    }
+
+    @Test
+    fun missingSummariesDefaultToEmpty() {
+        val json = """
+        {
+          "schema_version": 1,
+          "date": "2026-12-13",
+          "generated_at": "2026-12-13T09:00:00+08:00",
+          "source_note": "source",
+          "report_html": "<html></html>",
+          "items": [${(1..15).joinToString(",") { i ->
+            "{\"id\":\"owner/repo-$i\",\"rank\":$i,\"full_name\":\"owner/repo-$i\",\"url\":\"https://github.com/owner/repo-$i\",\"stars\":$i,\"language\":\"Rust\",\"description\":\"desc\"}"
+          }}]
+        }
+        """.trimIndent()
+
+        val snapshot = parseDailySnapshot(json)
+        assertEquals("", snapshot.items.first().plainSummary)
+        assertEquals("", snapshot.items.first().aiOneLiner)
     }
 
     @Test

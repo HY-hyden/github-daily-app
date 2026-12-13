@@ -22,4 +22,6 @@ data class DailyProject(
     val stars: Long,
     val language: String,
     val description: String,
+    @SerialName("plain_summary") val plainSummary: String = "",
+    @SerialName("ai_one_liner") val aiOneLiner: String = "",
 )

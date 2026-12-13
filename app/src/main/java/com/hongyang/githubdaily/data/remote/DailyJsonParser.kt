@@ -4,7 +4,10 @@ import com.hongyang.githubdaily.domain.model.DailySnapshot
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
-private val json = Json { ignoreUnknownKeys = true }
+private val json = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true
+}
 
 fun parseDailySnapshot(raw: String): DailySnapshot {
     val snapshot = json.decodeFromString<DailySnapshot>(raw)
