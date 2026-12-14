@@ -115,6 +115,19 @@ interface DailyDao {
 
     @Query(
         """
+        SELECT snapshots.date AS date,
+               COUNT(snapshot_items.projectId) AS itemCount,
+               snapshots.cachedAt AS updatedAt
+        FROM snapshots
+        LEFT JOIN snapshot_items ON snapshot_items.date = snapshots.date
+        GROUP BY snapshots.date
+        ORDER BY snapshots.date DESC
+        """
+    )
+    fun observeHistoryDateSummaries(): Flow<List<HistoryDateSummary>>
+
+    @Query(
+        """
         SELECT projects.*, snapshot_items.rank AS rank
         FROM projects
         INNER JOIN snapshot_items ON projects.id = snapshot_items.projectId

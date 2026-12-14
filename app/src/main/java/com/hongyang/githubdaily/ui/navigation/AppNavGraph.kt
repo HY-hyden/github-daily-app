@@ -37,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hongyang.githubdaily.ui.detail.DetailScreen
 import com.hongyang.githubdaily.ui.favorites.FavoritesScreen
+import com.hongyang.githubdaily.ui.history.HistoryDateScreen
 import com.hongyang.githubdaily.ui.history.HistoryScreen
 import com.hongyang.githubdaily.ui.home.HomeScreen
 import com.hongyang.githubdaily.ui.settings.SettingsScreen
@@ -48,6 +49,7 @@ import com.hongyang.githubdaily.ui.selection.SelectionViewModel
 object Routes {
     const val HOME = "home"
     const val HISTORY = "history"
+    const val HISTORY_DATE = "history/{date}"
     const val FAVORITES = "favorites"
     const val MY = "my"
     const val NOTES = "notes"
@@ -55,8 +57,9 @@ object Routes {
     const val DETAIL = "detail/{projectId}"
     const val NOTE_EDIT = "note/{projectId}"
 
-    fun detail(projectId: String): String = "detail/${Uri.encode(projectId)}"
+    fun historyDate(date: String): String = "history/${Uri.encode(date)}"
 
+    fun detail(projectId: String): String = "detail/${Uri.encode(projectId)}"
     fun note(projectId: String): String = "note/${Uri.encode(projectId)}"
 }
 
@@ -82,22 +85,27 @@ fun AppNavGraph(
     val selection by selectionViewModel.uiState.collectAsStateWithLifecycle()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = TopLevelDestinations.any { it.route == currentRoute }
+    val showSelectionBar = selection.projects.isNotEmpty() &&
+        currentRoute != Routes.SELECTION &&
+        (showBottomBar || currentRoute == Routes.HISTORY_DATE)
 
     Scaffold(
         bottomBar = {
-            if (showBottomBar) {
+            if (showSelectionBar || showBottomBar) {
                 Column {
-                    if (selection.projects.isNotEmpty()) {
+                    if (showSelectionBar) {
                         GlobalSelectionBar(
                             selectedCount = selection.projects.size,
                             onClear = selectionViewModel::clear,
                             onOpenSelection = { navController.navigate(Routes.SELECTION) },
                         )
                     }
-                    AppBottomBar(
-                        currentRoute = currentRoute,
-                        onNavigate = { route -> navController.navigateTopLevel(route) },
-                    )
+                    if (showBottomBar) {
+                        AppBottomBar(
+                            currentRoute = currentRoute,
+                            onNavigate = { route -> navController.navigateTopLevel(route) },
+                        )
+                    }
                 }
             }
         },
@@ -115,6 +123,17 @@ fun AppNavGraph(
             }
             composable(Routes.HISTORY) {
                 HistoryScreen(
+                    onProjectClick = { projectId -> navController.navigate(Routes.detail(projectId)) },
+                    onOpenDate = { date -> navController.navigate(Routes.historyDate(date)) },
+                )
+            }
+            composable(
+                route = Routes.HISTORY_DATE,
+                arguments = listOf(navArgument("date") { type = NavType.StringType }),
+            ) { entry ->
+                val date = entry.arguments?.getString("date").orEmpty()
+                HistoryDateScreen(
+                    onBack = { navController.popBackStack() },
                     onProjectClick = { projectId -> navController.navigate(Routes.detail(projectId)) },
                 )
             }

@@ -3,8 +3,9 @@ package com.hongyang.githubdaily.ui.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hongyang.githubdaily.data.local.dao.DailyDao
+import com.hongyang.githubdaily.data.local.dao.HistoryDateSummary
 import com.hongyang.githubdaily.data.local.dao.HistoryProject
-import com.hongyang.githubdaily.data.local.dao.RankedProject
+import com.hongyang.githubdaily.data.local.entity.FavoriteEntity
 import com.hongyang.githubdaily.ui.home.resolveHomeCategory
 import com.hongyang.githubdaily.ui.selection.SelectionStore
 import com.hongyang.githubdaily.ui.selection.toSelectedProject
@@ -15,9 +16,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class HistoryItem(
     val id: String,
@@ -35,58 +39,54 @@ data class HistoryItem(
 )
 
 data class HistoryUiState(
-    val dates: List<String> = emptyList(),
+    val dates: List<HistoryDateSummary> = emptyList(),
     val query: String = "",
-    val selectedDate: String? = null,
     val projects: List<HistoryItem> = emptyList(),
     val selectedIds: Set<String> = emptySet(),
+    val favoriteFullNames: Set<String> = emptySet(),
 ) {
     val isSearching: Boolean get() = query.isNotBlank()
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
-    dao: DailyDao,
+    private val dao: DailyDao,
     private val selectionStore: SelectionStore,
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
-    private val _selectedDate = MutableStateFlow<String?>(null)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val projects = combine(_query, _selectedDate) { query, date ->
-        query.trim() to date
-    }.flatMapLatest { (query, date) ->
-        when {
-            query.isNotEmpty() -> dao.observeHistoryProjects(query).map { history ->
-                history.map(HistoryProject::toItem)
-            }
-            date != null -> dao.observeRankedProjectsForDate(date).map { ranked ->
-                ranked.map { it.toHistoryItem(date) }
-            }
-            else -> dao.observeHistoryProjects("").map { history ->
-                history.map(HistoryProject::toItem)
+    private val projects = _query
+        .map(String::trim)
+        .distinctUntilChanged()
+        .flatMapLatest { query ->
+            if (query.isBlank()) {
+                flowOf(emptyList())
+            } else {
+                dao.observeHistoryProjects(query).map { history ->
+                    history.map(HistoryProject::toItem)
+                }
             }
         }
-    }
 
     private val selectedIds = selectionStore.selected.map { selected ->
         selected.map { it.id }.toSet()
     }
 
     val uiState: StateFlow<HistoryUiState> = combine(
-        dao.observeSnapshotDates(),
+        dao.observeHistoryDateSummaries(),
         _query,
-        _selectedDate,
         projects,
         selectedIds,
-    ) { dates, query, selectedDate, projects, selectedIds ->
+        dao.observeFavoriteNames(),
+    ) { dates, query, projects, selectedIds, favoriteFullNames ->
         HistoryUiState(
             dates = dates,
             query = query,
-            selectedDate = selectedDate,
             projects = projects,
             selectedIds = selectedIds,
+            favoriteFullNames = favoriteFullNames.toSet(),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -96,10 +96,6 @@ class HistoryViewModel @Inject constructor(
 
     fun setQuery(query: String) {
         _query.value = query
-    }
-
-    fun selectDate(date: String) {
-        _selectedDate.value = if (_selectedDate.value == date) null else date
     }
 
     fun toggleSelection(project: HistoryItem) {
@@ -113,6 +109,16 @@ class HistoryViewModel @Inject constructor(
                 type = project.category,
             ),
         )
+    }
+
+    fun toggleFavorite(fullName: String) {
+        viewModelScope.launch {
+            if (dao.getFavorite(fullName) == null) {
+                dao.upsertFavorite(FavoriteEntity(fullName, System.currentTimeMillis()))
+            } else {
+                dao.deleteFavorite(fullName)
+            }
+        }
     }
 }
 
@@ -129,21 +135,6 @@ private fun HistoryProject.toItem(): HistoryItem = HistoryItem(
     appearances = appearances,
     latestDate = latestDate,
     bestRank = bestRank,
-)
-
-private fun RankedProject.toHistoryItem(date: String): HistoryItem = HistoryItem(
-    id = project.id,
-    fullName = project.fullName,
-    url = project.url,
-    stars = project.stars,
-    language = project.language,
-    description = project.description,
-    plainSummary = project.plainSummary.orEmpty(),
-    aiOneLiner = project.aiOneLiner.orEmpty(),
-    category = resolveCategory(project.category, project.fullName, project.description),
-    appearances = 1,
-    latestDate = date,
-    bestRank = rank,
 )
 
 private fun resolveCategory(rawCategory: String?, fullName: String, description: String): String =

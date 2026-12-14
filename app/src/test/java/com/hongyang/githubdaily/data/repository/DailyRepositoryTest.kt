@@ -2,6 +2,7 @@ package com.hongyang.githubdaily.data.repository
 
 import com.hongyang.githubdaily.data.local.dao.DailyDao
 import com.hongyang.githubdaily.data.local.dao.FavoriteProject
+import com.hongyang.githubdaily.data.local.dao.HistoryDateSummary
 import com.hongyang.githubdaily.data.local.dao.HistoryProject
 import com.hongyang.githubdaily.data.local.dao.NoteProject
 import com.hongyang.githubdaily.data.local.dao.ProjectStars
@@ -165,6 +166,8 @@ class DailyRepositoryTest {
         override fun observeRankedProject(id: String): Flow<RankedProject?> = flowOf(null)
         override fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>> = flowOf(emptyList())
 
+        override fun observeHistoryDateSummaries(): Flow<List<HistoryDateSummary>> =
+            flowOf(emptyList())
         override fun observeRankedProjectsForDate(date: String): Flow<List<RankedProject>> =
             flowOf(emptyList())
 

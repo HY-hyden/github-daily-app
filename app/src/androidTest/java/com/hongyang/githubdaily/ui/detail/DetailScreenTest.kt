@@ -3,6 +3,7 @@ package com.hongyang.githubdaily.ui.detail
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
@@ -42,7 +43,7 @@ class DetailScreenTest {
     }
 
     @Test
-    fun favoriteButtonInvokesTaskSevenHook() {
+    fun topActionIconsInvokeFavoriteHook() {
         var favoriteProjectId: String? = null
         composeTestRule.setContent {
             GitHubDailyTheme {
@@ -57,7 +58,12 @@ class DetailScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("收藏").performClick()
+        listOf("收藏", "写笔记", "复制链接", "打开 GitHub").forEach { description ->
+            composeTestRule.onNodeWithContentDescription(description).assertIsDisplayed()
+        }
+        composeTestRule.onNodeWithText("RANK").assertIsDisplayed()
+        composeTestRule.onNodeWithText("05").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("收藏").performClick()
         composeTestRule.runOnIdle {
             assertEquals("owner/repo", favoriteProjectId)
         }

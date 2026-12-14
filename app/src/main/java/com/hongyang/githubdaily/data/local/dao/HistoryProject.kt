@@ -14,3 +14,8 @@ data class HistoryProject(
     val latestDate: String,
     val bestRank: Int,
 )
+data class HistoryDateSummary(
+    val date: String,
+    val itemCount: Int,
+    val updatedAt: Long,
+)

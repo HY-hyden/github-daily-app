@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,19 +20,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -50,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -96,7 +98,7 @@ internal fun DetailContent(
             TopAppBar(
                 title = {
                     Text(
-                        text = project?.fullName ?: "项目详情",
+                        text = "项目详情",
                         maxLines = 1,
                     )
                 },
@@ -108,45 +110,73 @@ internal fun DetailContent(
                         )
                     }
                 },
+                actions = {
+                    project?.let { item ->
+                        IconButton(
+                            onClick = {
+                                if (onFavoriteClick == null) {
+                                    showMessage("当前无法使用收藏功能")
+                                } else {
+                                    onFavoriteClick(item)
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = if (state.isFavorite) {
+                                    Icons.Filled.Star
+                                } else {
+                                    Icons.Outlined.StarBorder
+                                },
+                                contentDescription = if (state.isFavorite) "取消收藏" else "收藏",
+                                tint = if (state.isFavorite) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                if (onWriteNoteClick == null) {
+                                    showMessage("当前无法使用笔记功能")
+                                } else {
+                                    onWriteNoteClick(item)
+                                }
+                            },
+                        ) {
+                            Icon(Icons.Filled.Edit, contentDescription = "写笔记")
+                        }
+                        IconButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                clipboard?.setPrimaryClip(ClipData.newPlainText("GitHub 项目链接", item.url))
+                                showMessage("链接已复制")
+                            },
+                        ) {
+                            Icon(Icons.Filled.ContentCopy, contentDescription = "复制链接")
+                        }
+                        IconButton(
+                            onClick = {
+                                val opened = runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(item.url)),
+                                    )
+                                }.isSuccess
+                                if (!opened) {
+                                    showMessage("无法打开 GitHub，请检查是否已安装浏览器")
+                                }
+                            },
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = "打开 GitHub",
+                            )
+                        }
+                    }
+                },
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        bottomBar = {
-            if (project != null) {
-                DetailActionBar(
-                    isFavorite = state.isFavorite,
-                    onFavoriteClick = {
-                        if (onFavoriteClick == null) {
-                            showMessage("当前无法使用收藏功能")
-                        } else {
-                            onFavoriteClick(project)
-                        }
-                    },
-                    onWriteNoteClick = {
-                        if (onWriteNoteClick == null) {
-                            showMessage("当前无法使用笔记功能")
-                        } else {
-                            onWriteNoteClick(project)
-                        }
-                    },
-                    onCopyLinkClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        clipboard?.setPrimaryClip(ClipData.newPlainText("GitHub 项目链接", project.url))
-                        showMessage("链接已复制")
-                    },
-                    onOpenGitHubClick = {
-                        val opened = runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(project.url)),
-                            )
-                        }.isSuccess
-                        if (!opened) {
-                            showMessage("无法打开 GitHub，请检查是否已安装浏览器")
-                        }
-                    },
-                )
-            }
-        },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -173,8 +203,8 @@ private fun DetailBody(project: DetailProject) {
         modifier = Modifier
             .fillMaxSize()
             .testTag("detail_content"),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "header") {
             DetailHeader(project = project)
@@ -234,28 +264,58 @@ private fun DetailBody(project: DetailProject) {
 
 @Composable
 private fun DetailHeader(project: DetailProject) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    shape = MaterialTheme.shapes.small,
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row {
+                Column(
+                    modifier = Modifier.width(48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "#${project.rank}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        text = "RANK",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = project.rank.toString().padStart(2, '0'),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Black,
+                        color = if (project.rank <= 3) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = project.fullName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "●",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = project.language.ifBlank { "Unknown" },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        text = project.fullName,
+                        modifier = Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -309,8 +369,13 @@ private fun DetailTextCard(
     emphasized: Boolean = false,
     sourceTitle: String? = null,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
             if (!title.isNullOrBlank()) {
                 Text(
                     text = title,
@@ -339,79 +404,6 @@ private fun DetailTextCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun DetailActionBar(
-    isFavorite: Boolean,
-    onFavoriteClick: () -> Unit,
-    onWriteNoteClick: () -> Unit,
-    onCopyLinkClick: () -> Unit,
-    onOpenGitHubClick: () -> Unit,
-) {
-    Surface(
-        tonalElevation = 3.dp,
-        shadowElevation = 6.dp,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionButton(
-                    text = if (isFavorite) "已收藏" else "收藏",
-                    icon = {
-                        Icon(
-                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = null,
-                        )
-                    },
-                    onClick = onFavoriteClick,
-                    modifier = Modifier.weight(1f),
-                )
-                ActionButton(
-                    text = "写笔记",
-                    icon = { Icon(Icons.Filled.Edit, contentDescription = null) },
-                    onClick = onWriteNoteClick,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionButton(
-                    text = "复制链接",
-                    icon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
-                    onClick = onCopyLinkClick,
-                    modifier = Modifier.weight(1f),
-                )
-                ActionButton(
-                    text = "打开 GitHub",
-                    icon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
-                    onClick = onOpenGitHubClick,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActionButton(
-    text: String,
-    icon: @Composable () -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-    ) {
-        icon()
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(text = text)
     }
 }
 

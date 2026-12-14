@@ -199,6 +199,9 @@ class DailyDaoTest {
             ),
         )
 
+        val dateSummaries = dao.observeHistoryDateSummaries().first()
+        assertEquals(listOf(secondDate, firstDate), dateSummaries.map { it.date })
+        assertEquals(listOf(2, 2), dateSummaries.map { it.itemCount })
         val merged = dao.observeHistoryProjects("").first()
         val mergedA = merged.first { it.id == projectA.id }
         assertEquals(2, mergedA.appearances)
