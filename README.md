@@ -2,7 +2,9 @@
 
 每天自动整理 GitHub 最近 30 天新出现的热门开源项目，并用普通人能看懂的中文解释每个软件是做什么的。
 
-<img src="docs/images/home.png" width="360" alt="GitHubDaily 首页">
+<img src="docs/screenshots/home.jpg" width="300" alt="GitHubDaily 首页">
+
+[查看完整首页长截图](docs/screenshots/full/home-full.jpg)
 
 ## 下载
 
@@ -24,6 +26,37 @@
 - **收藏与笔记**：保存感兴趣的项目并记录自己的想法
 - **批量选择**：选择多个项目并生成下载提示词
 - **浅色 / 深色主题**：跟随系统或手动切换
+
+## 界面预览
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/history.jpg" width="240" alt="历史榜"><br>
+      <b>历史榜</b><br>
+      最近 30 天每日快照，可搜索整个历史项目库
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/full/detail-full.jpg">
+        <img src="docs/screenshots/detail.jpg" width="240" alt="项目详情">
+      </a><br>
+      <b>项目详情</b><br>
+      大白话、AI 一句话、GitHub 描述与完整解读
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/notes.jpg" width="240" alt="我的笔记"><br>
+      <b>我的笔记</b><br>
+      记录想法并关联到具体开源项目
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/batch-select.jpg" width="240" alt="批量选择"><br>
+      <b>批量选择</b><br>
+      勾选多个项目，一键生成下载提示词
+    </td>
+  </tr>
+</table>
 
 ## 排名方式
 
