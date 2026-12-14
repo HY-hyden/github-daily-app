@@ -9,6 +9,7 @@
 前往 [GitHub Releases](https://github.com/HY-hyden/github-daily-app/releases/latest) 下载最新 APK。
 
 - 系统要求：Android 8.0 及以上
+- 当前为侧载测试版，不通过应用商店分发
 - 无需账号
 - 收藏、笔记和设置只保存在本机
 - 可以查看今日、本周、本月榜，以及最近 30 天历史榜
