@@ -9,15 +9,24 @@ import org.junit.Test
 class HomeCategoryTest {
 
     @Test
-    fun mapsCloudCategoryAliasesToFilterCategories() {
-        assertEquals(
-            HomeCategory.AI,
-            resolveHomeCategory("AI工具", "owner/repo", "description"),
+    fun mapsEveryDocumentedCategoryToExpectedFilterCategory() {
+        val expectedCategories = mapOf<String, HomeCategory?>(
+            "AI工具" to HomeCategory.AI,
+            "开发工具" to HomeCategory.DEV,
+            "系统工具" to HomeCategory.SYSTEM,
+            "影音下载" to HomeCategory.MEDIA,
+            "手机工具" to HomeCategory.MOBILE,
+            "效率工具" to HomeCategory.EFFICIENCY,
+            "其他" to null,
         )
-        assertEquals(
-            HomeCategory.DEV,
-            resolveHomeCategory("开发工具", "owner/repo", "description"),
-        )
+
+        expectedCategories.forEach { (rawCategory, expectedCategory) ->
+            assertEquals(
+                "Unexpected filter category for $rawCategory",
+                expectedCategory,
+                resolveHomeCategory(rawCategory, "neutral/name", "neutral description"),
+            )
+        }
     }
 
     @Test

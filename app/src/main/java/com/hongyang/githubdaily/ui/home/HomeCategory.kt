@@ -34,7 +34,7 @@ private val categoryRules = listOf(
     CategoryRule(
         category = HomeCategory.MOBILE,
         aliases = setOf(
-            "手机", "移动", "移动端", "安卓", "鸿蒙", "mobile", "android", "ios",
+            "手机", "手机工具", "移动", "移动端", "安卓", "鸿蒙", "mobile", "android", "ios",
             "iphone", "ipad", "harmonyos",
         ),
         keywords = setOf(
@@ -45,7 +45,7 @@ private val categoryRules = listOf(
     CategoryRule(
         category = HomeCategory.MEDIA,
         aliases = setOf(
-            "影音", "音视频", "视频", "音频", "图片", "媒体", "media", "video",
+            "影音", "影音下载", "音视频", "视频", "音频", "图片", "媒体", "media", "video",
             "audio", "image", "photo", "music",
         ),
         keywords = setOf(
