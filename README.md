@@ -1,0 +1,76 @@
+# GitHubDaily
+
+每天自动整理 GitHub 最近 30 天新出现的热门开源项目，并用普通人能看懂的中文解释每个软件是做什么的。
+
+<img src="docs/images/home.png" width="360" alt="GitHubDaily 首页">
+
+## 下载
+
+前往 [GitHub Releases](https://github.com/HY-hyden/github-daily-app/releases/latest) 下载最新 APK。
+
+- 系统要求：Android 8.0 及以上
+- 无需账号
+- 收藏、笔记和设置只保存在本机
+- 可以查看今日、本周、本月榜，以及最近 30 天历史榜
+
+## 功能
+
+- **每日热榜**：每天展示 15 个近期热门 GitHub 开源项目
+- **AI 大白话**：用生活化语言说明项目像什么、能做什么
+- **AI 一句话**：快速判断项目最值得关注的价值
+- **详细解读**：使用场景、前置条件、亮点和限制
+- **历史榜**：按日期查看过去 30 天的每日榜单
+- **收藏与笔记**：保存感兴趣的项目并记录自己的想法
+- **批量选择**：选择多个项目并生成下载提示词
+- **浅色 / 深色主题**：跟随系统或手动切换
+
+## 排名方式
+
+当前榜单的候选范围是 GitHub 最近 30 天新建、Star 超过 100 的开源项目，并按当前总 Star 排序取前 15 个。
+
+因此它代表“近期新建项目中总 Star 较高”，不是当天新增 Star 最多的项目。一个项目最多会在候选范围内出现约 30 天。
+
+## 数据来源
+
+- App 数据仓库：[HY-hyden/github-daily-data](https://github.com/HY-hyden/github-daily-data)
+- 今日数据：[latest.json](https://cdn.jsdelivr.net/gh/HY-hyden/github-daily-data@main/latest.json)
+- 历史索引：[history-v3/index.json](https://cdn.jsdelivr.net/gh/HY-hyden/github-daily-data@main/history-v3/index.json)
+
+数据每天由 GitHub Actions 自动生成并通过 jsDelivr 分发。App 不要求用户自己部署数据库。
+
+## 隐私
+
+- 不需要注册或登录
+- 不上传收藏和笔记
+- 本地备份由用户主动导出
+- App 只读取公开榜单数据
+
+## 本地构建
+
+需要 JDK 17 和 Android SDK 35。
+
+```bash
+git clone https://github.com/HY-hyden/github-daily-app.git
+cd github-daily-app
+./gradlew assembleDebug
+```
+
+Windows：
+
+```powershell
+.\gradlew.bat assembleDebug
+```
+
+## 技术栈
+
+- Kotlin
+- Jetpack Compose
+- Room
+- Hilt
+- WorkManager
+- OkHttp
+- kotlinx.serialization
+
+## 说明
+
+榜单和 AI 解读仅用于帮助了解项目，不代表安全审计或安装建议。下载和运行第三方软件前，请查看项目的官方 Releases、许可证、Issue 和风险说明。
