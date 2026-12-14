@@ -125,13 +125,10 @@ private fun HomeBody(
                     items(items = state.projects, key = { it.id }) { item ->
                         ProjectCard(
                             project = item.toDailyProject(),
-                            aiOneLiner = item.aiOneLiner,
                             onClick = { onProjectClick(item.id) },
                             onLongClick = { onProjectLongClick(item) },
                             onFavoriteClick = { onFavoriteClick(item.fullName) },
                             growth = item.growth,
-                            usability = item.usability,
-                            difficulty = item.difficulty,
                             selected = item.id in state.selectedIds,
                             isFavorite = item.fullName in state.favoriteFullNames,
                         )

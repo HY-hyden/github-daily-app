@@ -2,7 +2,9 @@ package com.hongyang.githubdaily.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,21 +13,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,17 +38,14 @@ import com.hongyang.githubdaily.domain.model.DailyProject
 import java.util.Locale
 
 /**
- * A four-line project card:
+ * GitHubDaily card styled like DailyHot:
  *
  * ```
- * #rank  full_name                 ★stars  growth
- * 【大白话】plainSummary
- * 【AI一句话】aiOneLiner
- * [usability] [difficulty]               收藏  详情 >
+ * RANK   ● language                   ★stars
+ * 01     project title
+ *        two-line plain summary
+ *        growth                         star  detail >
  * ```
- *
- * [aiOneLiner] can be supplied separately so callers can pass an already-loaded
- * value; it defaults to [DailyProject.aiOneLiner].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -51,187 +53,154 @@ fun ProjectCard(
     project: DailyProject,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    aiOneLiner: String = project.aiOneLiner,
     onLongClick: () -> Unit = {},
     onFavoriteClick: (() -> Unit)? = null,
     isFavorite: Boolean = false,
     growth: Long? = null,
-    usability: String = DEFAULT_USABILITY,
-    difficulty: String = DEFAULT_DIFFICULTY,
     selected: Boolean = false,
 ) {
     val border = if (selected) {
         BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
     } else {
-        null
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
     }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = border,
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Line 1: rank, name, stars, growth.
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(14.dp)) {
+            Column(
+                modifier = Modifier.width(48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(
-                    text = "#${project.rank}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = project.fullName,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "★ ${formatCount(project.stars)}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "RANK",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = growth?.let(::formatGrowth) ?: "—",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = when {
-                        growth == null -> MaterialTheme.colorScheme.onSurfaceVariant
-                        growth >= 0 -> Color(0xFF2E7D32)
-                        else -> MaterialTheme.colorScheme.error
+                    text = project.rank.toString().padStart(2, '0'),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Black,
+                    color = if (project.rank <= 3) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
                     },
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
-            // Line 2: plain summary, at most two lines.
-            SummaryLine(label = "大白话", value = project.plainSummary.ifBlank { project.description }, maxLines = 2)
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Line 3: AI one-liner, at most one line.
-            SummaryLine(label = "AI一句话", value = aiOneLiner.ifBlank { DEFAULT_AI_ONE_LINER }, maxLines = 1)
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Line 4: two tags plus favorite and detail affordances.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TagPill(text = usability)
-                Spacer(modifier = Modifier.width(8.dp))
-                TagPill(text = difficulty)
-                Spacer(modifier = Modifier.weight(1f))
-
-                val favoriteTint = if (isFavorite) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                val favoriteIcon = if (isFavorite) {
-                    Icons.Filled.Favorite
-                } else {
-                    Icons.Filled.FavoriteBorder
-                }
-
-                if (onFavoriteClick != null) {
-                    IconButton(
-                        onClick = onFavoriteClick,
-                        modifier = Modifier.size(28.dp),
-                    ) {
-                        Icon(
-                            imageVector = favoriteIcon,
-                            contentDescription = if (isFavorite) "取消收藏" else "收藏",
-                            tint = favoriteTint,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                } else {
-                    Icon(
-                        imageVector = favoriteIcon,
-                        contentDescription = null,
-                        tint = favoriteTint,
-                        modifier = Modifier.size(20.dp),
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = project.language.ifBlank { "Unknown" },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = "★${formatCount(project.stars)}",
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(modifier = Modifier.width(2.dp))
+
                 Text(
-                    text = if (isFavorite) "已收藏" else "收藏",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = favoriteTint,
+                    text = project.fullName,
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+
                 Text(
-                    text = "详情",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    text = project.plainSummary.ifBlank { project.description }.ifBlank { "暂无摘要" },
+                    modifier = Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    growth?.let { value ->
+                        Text(
+                            text = formatGrowth(value),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(
+                                    if (value >= 0) {
+                                        Color(0xFF2E7D32).copy(alpha = 0.12f)
+                                    } else {
+                                        MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                                    },
+                                )
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (value >= 0) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    if (onFavoriteClick != null) {
+                        IconButton(
+                            onClick = onFavoriteClick,
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = if (isFavorite) "取消收藏" else "收藏",
+                                tint = if (isFavorite) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onClick,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "查看详情",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun SummaryLine(label: String, value: String, maxLines: Int) {
-    Row(verticalAlignment = Alignment.Top) {
-        LabelBadge(label = label)
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = value.ifBlank { "—" },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/**
- * Renders `【label】` with the label as its own text node so UI tests can
- * assert the exact label ("大白话" / "AI一句话").
- */
-@Composable
-private fun LabelBadge(label: String) {
-    Row {
-        Text(
-            text = "【",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = "】",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-        )
-    }
-}
-
-@Composable
-private fun TagPill(text: String) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
     }
 }
 
@@ -243,6 +212,5 @@ internal fun formatCount(value: Long): String = when {
 
 internal fun formatGrowth(growth: Long): String = if (growth > 0) "+$growth" else growth.toString()
 
-internal const val DEFAULT_AI_ONE_LINER = "点开查看完整 AI 解读"
 internal const val DEFAULT_USABILITY = "需看说明"
 internal const val DEFAULT_DIFFICULTY = "难度未知"

@@ -22,24 +22,23 @@ class HomeScreenTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun cardShowsPlainSummaryAndAiLine() {
+    fun cardShowsCompactPlainSummary() {
         composeTestRule.setContent {
             ProjectCard(
                 project = DailyProject(
                     "owner/repo", 1, "owner/repo", "https://github.com/owner/repo",
                     7300, "C++", "Windows 任务栏查看无线外设电量。"
                 ),
-                aiOneLiner = "不想装厂商全家桶的人，这个很实用。",
                 onClick = {},
                 onLongClick = {},
             )
         }
-        composeTestRule.onNodeWithText("大白话").assertIsDisplayed()
-        composeTestRule.onNodeWithText("AI一句话").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Windows 任务栏查看无线外设电量。").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("查看详情").assertIsDisplayed()
     }
 
     @Test
-    fun cardShowsRankStarsGrowthAndPlaceholderTags() {
+    fun cardShowsRankStarsGrowthAndLanguage() {
         composeTestRule.setContent {
             ProjectCard(
                 project = DailyProject(
@@ -51,19 +50,17 @@ class HomeScreenTest {
                     language = "C++",
                     description = "Windows 任务栏查看无线外设电量。",
                     plainSummary = "Windows 任务栏查看无线外设电量。",
-                    aiOneLiner = "不想装厂商全家桶的人，这个很实用。",
                 ),
                 onClick = {},
                 growth = 382,
             )
         }
-        composeTestRule.onNodeWithText("#5").assertIsDisplayed()
+        composeTestRule.onNodeWithText("05").assertIsDisplayed()
         composeTestRule.onNodeWithText("Wireless-Device-Battery-Monitor").assertIsDisplayed()
-        composeTestRule.onNodeWithText("★ 7.3k").assertIsDisplayed()
+        composeTestRule.onNodeWithText("★7.3k").assertIsDisplayed()
         composeTestRule.onNodeWithText("+382").assertIsDisplayed()
-        composeTestRule.onNodeWithText("需看说明").assertIsDisplayed()
-        composeTestRule.onNodeWithText("难度未知").assertIsDisplayed()
-        composeTestRule.onNodeWithText("详情").assertIsDisplayed()
+        composeTestRule.onNodeWithText("C++").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("查看详情").assertIsDisplayed()
     }
 
     @Test
@@ -84,12 +81,11 @@ class HomeScreenTest {
         }
 
         composeTestRule.onNodeWithText("项目的原始描述。").assertIsDisplayed()
-        composeTestRule.onNodeWithText("点开查看完整 AI 解读").assertIsDisplayed()
-        composeTestRule.onNodeWithText("收藏").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("查看详情").assertIsDisplayed()
     }
 
     @Test
-    fun cardShowsDashWhenGrowthIsNull() {
+    fun cardHidesGrowthWhenUnavailable() {
         composeTestRule.setContent {
             ProjectCard(
                 project = DailyProject(
@@ -106,7 +102,7 @@ class HomeScreenTest {
             )
         }
 
-        composeTestRule.onNodeWithText("—").assertIsDisplayed()
+        composeTestRule.onNodeWithText("—").assertDoesNotExist()
     }
 
     @Test
@@ -136,8 +132,8 @@ class HomeScreenTest {
         listOf("今日", "本周", "本月", "全部", "AI", "开发", "系统", "手机", "影音", "效率")
             .forEach { composeTestRule.onNodeWithText(it).assertExists() }
 
-        composeTestRule.onNodeWithText("#3").performClick()
-        composeTestRule.onNodeWithText("#3").performSemanticsAction(SemanticsActions.OnLongClick)
+        composeTestRule.onNodeWithText("03").performClick()
+        composeTestRule.onNodeWithText("03").performSemanticsAction(SemanticsActions.OnLongClick)
         composeTestRule.runOnIdle {
             assertEquals("owner/repo", clickedId)
             assertEquals("owner/repo", longClickedId?.id)
