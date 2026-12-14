@@ -15,7 +15,7 @@ class DailyJsonParserTest {
           "source_note": "source",
           "report_html": "<html></html>",
           "items": [${(1..15).joinToString(",") { i ->
-            "{\"id\":\"owner/repo-$i\",\"rank\":$i,\"full_name\":\"owner/repo-$i\",\"url\":\"https://github.com/owner/repo-$i\",\"stars\":$i,\"language\":\"Rust\",\"description\":\"desc\",\"category\":\"AI工具\",\"plain_summary\":\"plain-$i\",\"ai_one_liner\":\"ai-$i\"}"
+            "{\"id\":\"owner/repo-$i\",\"rank\":$i,\"full_name\":\"owner/repo-$i\",\"url\":\"https://github.com/owner/repo-$i\",\"stars\":$i,\"language\":\"Rust\",\"description\":\"desc\",\"category\":\"AI工具\",\"plain_summary\":\"plain-$i\",\"ai_one_liner\":\"ai-$i\",\"detail_text\":\"detail-$i\"}"
           }}]
         }
         """.trimIndent()
@@ -27,10 +27,11 @@ class DailyJsonParserTest {
         assertEquals("AI工具", snapshot.items.first().category)
         assertEquals("plain-1", snapshot.items.first().plainSummary)
         assertEquals("ai-1", snapshot.items.first().aiOneLiner)
+        assertEquals("detail-1", snapshot.items.first().detailText)
     }
 
     @Test
-    fun missingSummariesDefaultToEmpty() {
+    fun missingSummariesAndDetailDefaultToEmpty() {
         val json = """
         {
           "schema_version": 1,
@@ -47,6 +48,7 @@ class DailyJsonParserTest {
         val snapshot = parseDailySnapshot(json)
         assertEquals("", snapshot.items.first().plainSummary)
         assertEquals("", snapshot.items.first().aiOneLiner)
+        assertEquals("", snapshot.items.first().detailText)
         assertEquals("", snapshot.items.first().category)
     }
 

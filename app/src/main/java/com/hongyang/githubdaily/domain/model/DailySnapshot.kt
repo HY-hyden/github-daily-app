@@ -25,4 +25,5 @@ data class DailyProject(
     val category: String = "",
     @SerialName("plain_summary") val plainSummary: String = "",
     @SerialName("ai_one_liner") val aiOneLiner: String = "",
+    @SerialName("detail_text") val detailText: String = "",
 )
