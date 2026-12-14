@@ -117,6 +117,7 @@ class HomeViewModelTest {
         override fun observeSnapshots(): Flow<List<SnapshotEntity>> = flowOf(emptyList())
         override suspend fun getLatestDate(): String? = datesValue()
         override fun observeSnapshotDates(): Flow<List<String>> = dates
+        override suspend fun getSnapshotDates(): List<String> = emptyList()
         override fun observeLatestRankedProjects(): Flow<List<RankedProject>> = rankedProjects
         override fun observeRankedProject(id: String): Flow<RankedProject?> = flowOf(null)
         override fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>> = rankedProjects

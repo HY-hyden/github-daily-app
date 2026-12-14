@@ -48,6 +48,9 @@ interface DailyDao {
     @Query("SELECT date FROM snapshots ORDER BY date DESC")
     fun observeSnapshotDates(): Flow<List<String>>
 
+    @Query("SELECT date FROM snapshots ORDER BY date DESC")
+    suspend fun getSnapshotDates(): List<String>
+
     @Query(
         """
         SELECT projects.*, snapshot_items.rank AS rank

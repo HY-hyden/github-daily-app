@@ -5,6 +5,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -22,14 +25,37 @@ open class DailyApi(
     private val client: OkHttpClient,
     private val urls: List<String> = DAILY_REPORT_URLS,
 ) {
+    private val json = Json { ignoreUnknownKeys = true }
+
     constructor(client: OkHttpClient, url: String) : this(client, listOf(url))
 
-    open suspend fun fetchLatest(): String = withContext(Dispatchers.IO) {
+    open suspend fun fetchLatest(): String = fetchRelative("latest.json")
+
+    open suspend fun fetchHistoryIndex(): List<String> {
+        val payload = fetchRelative("history/index.json")
+        return json.decodeFromString<HistoryIndexDto>(payload)
+            .dates
+            .filter { DATE_PATTERN.matches(it) }
+            .distinct()
+            .sortedDescending()
+    }
+
+    open suspend fun fetchHistory(date: String): String {
+        require(DATE_PATTERN.matches(date)) { "Invalid history date: $date" }
+        return fetchRelative("history/$date.json")
+    }
+
+    private suspend fun fetchRelative(relativePath: String): String = withContext(Dispatchers.IO) {
         var lastError: IOException? = null
 
-        for (url in urls) {
+        for (baseUrl in urls) {
             try {
-                return@withContext fetch(url)
+                val endpoint = if (relativePath == "latest.json") {
+                    baseUrl
+                } else {
+                    baseUrl.substringBeforeLast('/') + "/" + relativePath
+                }
+                return@withContext fetch(endpoint)
             } catch (error: IOException) {
                 lastError = error
             }
@@ -57,5 +83,14 @@ open class DailyApi(
             return response.body?.string()?.takeIf { it.isNotBlank() }
                 ?: throw IOException("Daily report response had no body")
         }
+    }
+
+    @Serializable
+    private data class HistoryIndexDto(
+        val dates: List<String> = emptyList(),
+    )
+
+    private companion object {
+        val DATE_PATTERN = Regex("\\d{4}-\\d{2}-\\d{2}")
     }
 }

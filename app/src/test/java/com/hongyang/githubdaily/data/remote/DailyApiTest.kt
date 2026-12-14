@@ -42,4 +42,17 @@ class DailyApiTest {
         assertEquals("/primary.json", server.takeRequest().path)
         assertEquals("/fallback.json", server.takeRequest().path)
     }
+
+    @Test
+    fun readsHistoryIndexAndDailyHistoryFile() = runTest {
+        server.enqueue(MockResponse().setBody("""{"dates":["2026-12-14","bad"]}"""))
+        server.enqueue(MockResponse().setBody("""{"date":"2026-12-14","items":[]}"""))
+
+        val api = DailyApi(OkHttpClient(), server.url("/latest.json").toString())
+
+        assertEquals(listOf("2026-12-14"), api.fetchHistoryIndex())
+        assertEquals("""{"date":"2026-12-14","items":[]}""", api.fetchHistory("2026-12-14"))
+        assertEquals("/history/index.json", server.takeRequest().path)
+        assertEquals("/history/2026-12-14.json", server.takeRequest().path)
+    }
 }

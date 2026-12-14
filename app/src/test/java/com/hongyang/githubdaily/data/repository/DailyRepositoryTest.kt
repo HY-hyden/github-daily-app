@@ -75,6 +75,25 @@ class DailyRepositoryTest {
         assertEquals("2026-12-13", observer.newDate)
     }
     @Test
+    fun syncBackfillsMissingHistoryBeforeLatestSnapshot() = runTest {
+        val dao = fakeDao()
+        val historyDates = listOf("2026-11-15", "2026-11-16")
+        val api = FakeApi(
+            payload = validJson(date = "2026-12-14"),
+            historyIndex = historyDates,
+            historyPayloads = historyDates.associateWith { date -> validJson(date = date) },
+        )
+
+        val result = DailyRepository(api = api, dao = dao).syncLatest()
+
+        assertTrue(result.isSuccess)
+        assertEquals(
+            listOf("2026-11-15", "2026-11-16", "2026-12-14"),
+            dao.writtenDates,
+        )
+        assertEquals("2026-12-14", dao.lastAtomicSnapshot?.date)
+    }
+    @Test
     fun invalidSchemaDoesNotOverwriteCache() = runTest {
         val dao = fakeDaoWithExistingSnapshot()
         val repo = DailyRepository(api = FakeApi(validJson(schemaVersion = 2)), dao = dao)
@@ -114,11 +133,18 @@ class DailyRepositoryTest {
     private class FakeApi(
         private val payload: String? = null,
         private val failure: Throwable? = null,
+        private val historyIndex: List<String> = emptyList(),
+        private val historyPayloads: Map<String, String> = emptyMap(),
     ) : DailyApi(OkHttpClient()) {
         override suspend fun fetchLatest(): String {
             failure?.let { throw it }
             return payload ?: throw IllegalStateException("FakeApi has no payload")
         }
+
+        override suspend fun fetchHistoryIndex(): List<String> = historyIndex
+
+        override suspend fun fetchHistory(date: String): String =
+            historyPayloads[date] ?: throw IOException("Missing fake history for $date")
     }
 
     private class RecordingSyncObserver : SyncObserver {
@@ -133,6 +159,7 @@ class DailyRepositoryTest {
 
     private class FakeDailyDao : DailyDao {
         var currentDate: String? = null
+        val writtenDates = mutableListOf<String>()
         var atomicWriteHappened = false
         var lastAtomicSnapshot: SnapshotEntity? = null
         var lastAtomicProjects: List<ProjectEntity> = emptyList()
@@ -140,6 +167,7 @@ class DailyRepositoryTest {
 
         override suspend fun upsertSnapshot(snapshot: SnapshotEntity) {
             currentDate = snapshot.date
+            writtenDates += snapshot.date
         }
 
         override suspend fun upsertProjects(projects: List<ProjectEntity>) = Unit
@@ -156,12 +184,14 @@ class DailyRepositoryTest {
             lastAtomicProjects = projects
             lastAtomicItems = items
             currentDate = snapshot.date
+            writtenDates += snapshot.date
         }
 
         override suspend fun getSnapshot(date: String): SnapshotEntity? = null
         override fun observeSnapshots(): Flow<List<SnapshotEntity>> = flowOf(emptyList())
         override suspend fun getLatestDate(): String? = currentDate
         override fun observeSnapshotDates(): Flow<List<String>> = flowOf(emptyList())
+        override suspend fun getSnapshotDates(): List<String> = writtenDates.toList()
         override fun observeLatestRankedProjects(): Flow<List<RankedProject>> = flowOf(emptyList())
         override fun observeRankedProject(id: String): Flow<RankedProject?> = flowOf(null)
         override fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>> = flowOf(emptyList())
@@ -217,7 +247,7 @@ class DailyRepositoryTest {
 
     private fun fakeDao(): FakeDailyDao = FakeDailyDao()
 
-    private fun validJson(schemaVersion: Int = 1): String {
+    private fun validJson(schemaVersion: Int = 1, date: String = "2026-12-13"): String {
         val items = (1..15).joinToString(",") { i ->
             """
             {"id":"owner/repo-$i","rank":$i,"full_name":"owner/repo-$i","url":"https://github.com/owner/repo-$i","stars":$i,"language":"Rust","description":"desc","category":"AI工具","plain_summary":"plain-$i","ai_one_liner":"ai-$i","detail_text":"detail-$i"}
@@ -226,7 +256,7 @@ class DailyRepositoryTest {
         return """
         {
           "schema_version": $schemaVersion,
-          "date": "2026-12-13",
+          "date": "$date",
           "generated_at": "2026-12-13T09:00:00+08:00",
           "source_note": "source",
           "report_html": "<html></html>",
