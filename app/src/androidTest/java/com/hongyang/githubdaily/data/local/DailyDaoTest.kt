@@ -109,6 +109,18 @@ class DailyDaoTest {
     }
 
     @Test
+    fun replaceFavoritesAndNotesSwapsBackupDataAtomically() = runTest {
+        dao.upsertFavorite(FavoriteEntity("old/repo", 1L))
+        dao.upsertNote(NoteEntity("old/repo", "old", "old", 1L))
+
+        dao.replaceFavorites(listOf(FavoriteEntity("new/repo", 2L)))
+        dao.replaceNotes(listOf(NoteEntity("new/repo", "new", "backup", 2L)))
+
+        assertEquals(listOf("new/repo"), dao.getAllFavorites().map { it.fullName })
+        assertEquals(listOf("new/repo"), dao.getAllNotes().map { it.fullName })
+        assertEquals(1, dao.countNotes())
+    }
+    @Test
     fun deleteFavoriteAndNoteRemovesRows() = runTest {
         val now = System.currentTimeMillis()
         dao.upsertFavorite(FavoriteEntity("owner/repo", now))

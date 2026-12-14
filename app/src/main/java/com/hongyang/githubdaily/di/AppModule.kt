@@ -1,11 +1,16 @@
 package com.hongyang.githubdaily.di
 
 import android.content.Context
+import com.hongyang.githubdaily.data.backup.BackupDataSource
+import com.hongyang.githubdaily.data.backup.RoomBackupDataSource
 import androidx.room.Room
 import com.hongyang.githubdaily.data.local.GitHubDailyDatabase
 import com.hongyang.githubdaily.data.local.dao.DailyDao
 import com.hongyang.githubdaily.data.remote.DailyApi
 import com.hongyang.githubdaily.data.repository.DailyRepository
+import com.hongyang.githubdaily.data.repository.DefaultSyncObserver
+import com.hongyang.githubdaily.data.repository.SyncObserver
+import com.hongyang.githubdaily.data.settings.SettingsRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -38,6 +43,20 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideDailyRepository(api: DailyApi, dao: DailyDao): DailyRepository =
-        DailyRepository(api, dao)
+    fun provideSyncObserver(observer: DefaultSyncObserver): SyncObserver = observer
+
+    @Provides
+    @Singleton
+    fun provideDailyRepository(
+        api: DailyApi,
+        dao: DailyDao,
+        syncObserver: SyncObserver,
+    ): DailyRepository = DailyRepository(api, dao, syncObserver)
+
+    @Provides
+    @Singleton
+    fun provideBackupDataSource(
+        dao: DailyDao,
+        settingsRepository: SettingsRepository,
+    ): BackupDataSource = RoomBackupDataSource(dao, settingsRepository)
 }

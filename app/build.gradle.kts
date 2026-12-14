@@ -34,6 +34,13 @@ android {
         buildConfig = true
     }
 
+    buildTypes {
+        release {
+            // Personal sideload build; replace with a private release key before publishing.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     sourceSets {
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }

@@ -39,7 +39,7 @@ import com.hongyang.githubdaily.ui.detail.DetailScreen
 import com.hongyang.githubdaily.ui.favorites.FavoritesScreen
 import com.hongyang.githubdaily.ui.history.HistoryScreen
 import com.hongyang.githubdaily.ui.home.HomeScreen
-import com.hongyang.githubdaily.ui.my.MyScreen
+import com.hongyang.githubdaily.ui.settings.SettingsScreen
 import com.hongyang.githubdaily.ui.notes.NoteEditScreen
 import com.hongyang.githubdaily.ui.notes.NotesScreen
 import com.hongyang.githubdaily.ui.selection.SelectionPreviewScreen
@@ -125,7 +125,7 @@ fun AppNavGraph(
                 )
             }
             composable(Routes.MY) {
-                MyScreen()
+                SettingsScreen()
             }
             composable(Routes.SELECTION) {
                 SelectionPreviewScreen(

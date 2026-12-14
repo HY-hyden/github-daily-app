@@ -144,11 +144,23 @@ class HomeViewModelTest {
         override suspend fun upsertFavorite(favorite: FavoriteEntity) = Unit
         override suspend fun getFavorite(fullName: String): FavoriteEntity? = null
         override fun observeFavorites(): Flow<List<FavoriteEntity>> = flowOf(emptyList())
+        override suspend fun getAllFavorites(): List<FavoriteEntity> = emptyList()
+
+        override suspend fun deleteAllFavorites() = Unit
+
+        override suspend fun insertFavorites(favorites: List<FavoriteEntity>) = Unit
         override suspend fun countFavorites(): Int = 0
         override suspend fun deleteFavorite(fullName: String) = Unit
         override suspend fun upsertNote(note: NoteEntity) = Unit
         override suspend fun getNote(fullName: String): NoteEntity? = null
         override fun observeNotes(): Flow<List<NoteEntity>> = flowOf(emptyList())
+        override suspend fun getAllNotes(): List<NoteEntity> = emptyList()
+
+        override suspend fun countNotes(): Int = 0
+
+        override suspend fun deleteAllNotes() = Unit
+
+        override suspend fun insertNotes(notes: List<NoteEntity>) = Unit
         override suspend fun deleteNote(fullName: String) = Unit
 
         private suspend fun datesValue(): String? = "2026-12-13"

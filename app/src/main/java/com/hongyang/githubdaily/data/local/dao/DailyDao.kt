@@ -1,6 +1,8 @@
 package com.hongyang.githubdaily.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
@@ -188,6 +190,21 @@ interface DailyDao {
 
     @Query("SELECT * FROM notes WHERE fullName = :fullName")
     fun observeNote(fullName: String): Flow<NoteEntity?>
+    @Query("SELECT * FROM favorites ORDER BY favoriteAt DESC")
+    suspend fun getAllFavorites(): List<FavoriteEntity>
+
+    @Query("DELETE FROM favorites")
+    suspend fun deleteAllFavorites()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFavorites(favorites: List<FavoriteEntity>)
+
+    @Transaction
+    suspend fun replaceFavorites(favorites: List<FavoriteEntity>) {
+        deleteAllFavorites()
+        insertFavorites(favorites)
+    }
+
     @Upsert
     suspend fun upsertFavorite(favorite: FavoriteEntity)
 
@@ -202,6 +219,24 @@ interface DailyDao {
 
     @Query("DELETE FROM favorites WHERE fullName = :fullName")
     suspend fun deleteFavorite(fullName: String)
+
+    @Query("SELECT * FROM notes ORDER BY updatedAt DESC")
+    suspend fun getAllNotes(): List<NoteEntity>
+
+    @Query("SELECT COUNT(*) FROM notes")
+    suspend fun countNotes(): Int
+
+    @Query("DELETE FROM notes")
+    suspend fun deleteAllNotes()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertNotes(notes: List<NoteEntity>)
+
+    @Transaction
+    suspend fun replaceNotes(notes: List<NoteEntity>) {
+        deleteAllNotes()
+        insertNotes(notes)
+    }
 
     @Upsert
     suspend fun upsertNote(note: NoteEntity)

@@ -14,14 +14,17 @@ import kotlinx.coroutines.CancellationException
 class DailyRepository(
     private val api: DailyApi,
     private val dao: DailyDao,
+    private val syncObserver: SyncObserver = NoopSyncObserver,
 ) {
     suspend fun syncLatest(): SyncResult = try {
+        val previousDate = dao.getLatestDate()
         val snapshot = parseDailySnapshot(api.fetchLatest())
         dao.upsertSnapshotAtomic(
             snapshot = snapshot.toEntity(),
             projects = snapshot.items.map { it.toEntity() },
             items = snapshot.items.map { SnapshotItemEntity(snapshot.date, it.id, it.rank, it.stars) },
         )
+        syncObserver.onSyncSuccess(previousDate, snapshot.date)
         SyncResult.Success(snapshot)
     } catch (e: CancellationException) {
         throw e
