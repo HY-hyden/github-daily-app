@@ -15,7 +15,7 @@ class AppBottomBarTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun bottomBarShowsFourTabsAndNavigatesToHistory() {
+    fun bottomBarShowsFiveTabsAndNavigatesToNotes() {
         var navigatedRoute: String? = null
 
         composeTestRule.setContent {
@@ -27,13 +27,13 @@ class AppBottomBarTest {
             }
         }
 
-        listOf("热榜", "历史", "收藏", "我的").forEach { label ->
+        listOf("热榜", "历史", "收藏", "笔记", "我的").forEach { label ->
             composeTestRule.onNodeWithText(label).assertIsDisplayed()
         }
 
-        composeTestRule.onNodeWithText("历史").performClick()
+        composeTestRule.onNodeWithText("笔记").performClick()
         composeTestRule.runOnIdle {
-            assertEquals(Routes.HISTORY, navigatedRoute)
+            assertEquals(Routes.NOTES, navigatedRoute)
         }
     }
 

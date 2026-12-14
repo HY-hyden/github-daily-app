@@ -7,14 +7,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,6 +77,7 @@ internal val TopLevelDestinations = listOf(
     TopLevelDestination(Routes.HOME, "热榜", Icons.Filled.Home),
     TopLevelDestination(Routes.HISTORY, "历史", Icons.Filled.History),
     TopLevelDestination(Routes.FAVORITES, "收藏", Icons.Filled.Favorite),
+    TopLevelDestination(Routes.NOTES, "笔记", Icons.Filled.EditNote),
     TopLevelDestination(Routes.MY, "我的", Icons.Filled.Person),
 )
 
@@ -140,7 +145,7 @@ fun AppNavGraph(
             composable(Routes.FAVORITES) {
                 FavoritesScreen(
                     onProjectClick = { projectId -> navController.navigate(Routes.detail(projectId)) },
-                    onOpenNotes = { navController.navigate(Routes.NOTES) },
+                    onOpenNotes = { navController.navigateTopLevel(Routes.NOTES) },
                 )
             }
             composable(Routes.MY) {
@@ -153,7 +158,6 @@ fun AppNavGraph(
             }
             composable(Routes.NOTES) {
                 NotesScreen(
-                    onBack = { navController.popBackStack() },
                     onProjectClick = { projectId -> navController.navigate(Routes.detail(projectId)) },
                     onEditNote = { fullName -> navController.navigate(Routes.note(fullName)) },
                 )
@@ -213,20 +217,33 @@ internal fun AppBottomBar(
     currentRoute: String?,
     onNavigate: (String) -> Unit,
 ) {
-    NavigationBar {
-        TopLevelDestinations.forEach { destination ->
-            NavigationBarItem(
-                selected = currentRoute == destination.route,
-                onClick = { onNavigate(destination.route) },
-                icon = {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = destination.label,
-                    )
-                },
-                label = { Text(destination.label) },
-                modifier = Modifier.testTag("bottom_${destination.route}"),
-            )
+    Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+        ) {
+            TopLevelDestinations.forEach { destination ->
+                NavigationBarItem(
+                    selected = currentRoute == destination.route,
+                    onClick = { onNavigate(destination.route) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    icon = {
+                        Icon(
+                            imageVector = destination.icon,
+                            contentDescription = destination.label,
+                        )
+                    },
+                    label = { Text(destination.label) },
+                    modifier = Modifier.testTag("bottom_${destination.route}"),
+                )
+            }
         }
     }
 }
