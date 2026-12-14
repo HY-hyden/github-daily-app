@@ -1,6 +1,9 @@
 package com.hongyang.githubdaily.ui.home
 
 import com.hongyang.githubdaily.data.local.dao.DailyDao
+import com.hongyang.githubdaily.data.local.dao.FavoriteProject
+import com.hongyang.githubdaily.data.local.dao.HistoryProject
+import com.hongyang.githubdaily.data.local.dao.NoteProject
 import com.hongyang.githubdaily.data.local.dao.ProjectStars
 import com.hongyang.githubdaily.data.local.dao.RankedProject
 import com.hongyang.githubdaily.data.local.entity.FavoriteEntity
@@ -115,6 +118,24 @@ class HomeViewModelTest {
         override fun observeLatestRankedProjects(): Flow<List<RankedProject>> = rankedProjects
         override fun observeRankedProject(id: String): Flow<RankedProject?> = flowOf(null)
         override fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>> = rankedProjects
+
+        override fun observeRankedProjectsForDate(date: String): Flow<List<RankedProject>> =
+            flowOf(emptyList())
+
+        override fun observeHistoryProjects(query: String): Flow<List<HistoryProject>> =
+            flowOf(emptyList())
+
+        override fun observeFavoriteProjects(): Flow<List<FavoriteProject>> =
+            flowOf(emptyList())
+
+        override fun observeFavoriteNames(): Flow<List<String>> = flowOf(emptyList())
+
+        override fun observeNoteProjects(): Flow<List<NoteProject>> =
+            flowOf(emptyList())
+
+        override suspend fun getProjectByFullName(fullName: String): ProjectEntity? = null
+
+        override fun observeNote(fullName: String): Flow<NoteEntity?> = flowOf(null)
         override suspend fun getStarsForDate(date: String): List<ProjectStars> = emptyList()
         override suspend fun getProject(id: String): ProjectEntity? = null
         override suspend fun getItems(date: String): List<SnapshotItemEntity> = emptyList()

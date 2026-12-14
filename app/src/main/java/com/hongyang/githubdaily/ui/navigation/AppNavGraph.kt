@@ -1,53 +1,168 @@
 package com.hongyang.githubdaily.ui.navigation
 
 import android.net.Uri
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hongyang.githubdaily.ui.detail.DetailScreen
+import com.hongyang.githubdaily.ui.favorites.FavoritesScreen
+import com.hongyang.githubdaily.ui.history.HistoryScreen
 import com.hongyang.githubdaily.ui.home.HomeScreen
+import com.hongyang.githubdaily.ui.my.MyScreen
+import com.hongyang.githubdaily.ui.notes.NoteEditScreen
+import com.hongyang.githubdaily.ui.notes.NotesScreen
 
 object Routes {
     const val HOME = "home"
+    const val HISTORY = "history"
+    const val FAVORITES = "favorites"
+    const val MY = "my"
+    const val NOTES = "notes"
     const val DETAIL = "detail/{projectId}"
+    const val NOTE_EDIT = "note/{projectId}"
 
     fun detail(projectId: String): String = "detail/${Uri.encode(projectId)}"
+
+    fun note(projectId: String): String = "note/${Uri.encode(projectId)}"
 }
+
+internal data class TopLevelDestination(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+)
+
+internal val TopLevelDestinations = listOf(
+    TopLevelDestination(Routes.HOME, "热榜", Icons.Filled.Home),
+    TopLevelDestination(Routes.HISTORY, "历史", Icons.Filled.History),
+    TopLevelDestination(Routes.FAVORITES, "收藏", Icons.Filled.Favorite),
+    TopLevelDestination(Routes.MY, "我的", Icons.Filled.Person),
+)
 
 @Composable
 fun AppNavGraph(navController: NavHostController = rememberNavController()) {
-    NavHost(navController = navController, startDestination = Routes.HOME) {
-        composable(Routes.HOME) {
-            HomeScreen(
-                onProjectClick = { projectId ->
-                    navController.navigate(Routes.detail(projectId))
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val showBottomBar = TopLevelDestinations.any { it.route == currentRoute }
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                AppBottomBar(
+                    currentRoute = currentRoute,
+                    onNavigate = { route -> navController.navigateTopLevel(route) },
+                )
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.HOME,
+            modifier = Modifier.padding(innerPadding),
+        ) {
+            composable(Routes.HOME) {
+                HomeScreen(
+                    onProjectClick = { projectId -> navController.navigate(Routes.detail(projectId)) },
+                    onSearchClick = { navController.navigateTopLevel(Routes.HISTORY) },
+                )
+            }
+            composable(Routes.HISTORY) {
+                HistoryScreen(
+                    onProjectClick = { projectId -> navController.navigate(Routes.detail(projectId)) },
+                )
+            }
+            composable(Routes.FAVORITES) {
+                FavoritesScreen(
+                    onProjectClick = { projectId -> navController.navigate(Routes.detail(projectId)) },
+                    onOpenNotes = { navController.navigate(Routes.NOTES) },
+                )
+            }
+            composable(Routes.MY) {
+                MyScreen()
+            }
+            composable(Routes.NOTES) {
+                NotesScreen(
+                    onBack = { navController.popBackStack() },
+                    onProjectClick = { projectId -> navController.navigate(Routes.detail(projectId)) },
+                    onEditNote = { fullName -> navController.navigate(Routes.note(fullName)) },
+                )
+            }
+            composable(
+                route = Routes.DETAIL,
+                arguments = listOf(navArgument("projectId") { type = NavType.StringType }),
+            ) { entry ->
+                val projectId = entry.arguments
+                    ?.getString("projectId")
+                    ?.let(Uri::decode)
+                    .orEmpty()
+                DetailScreen(
+                    projectId = projectId,
+                    onBack = { navController.popBackStack() },
+                    onWriteNoteClick = { fullName -> navController.navigate(Routes.note(fullName)) },
+                )
+            }
+            composable(
+                route = Routes.NOTE_EDIT,
+                arguments = listOf(navArgument("projectId") { type = NavType.StringType }),
+            ) {
+                NoteEditScreen(
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AppBottomBar(
+    currentRoute: String?,
+    onNavigate: (String) -> Unit,
+) {
+    NavigationBar {
+        TopLevelDestinations.forEach { destination ->
+            NavigationBarItem(
+                selected = currentRoute == destination.route,
+                onClick = { onNavigate(destination.route) },
+                icon = {
+                    Icon(
+                        imageVector = destination.icon,
+                        contentDescription = destination.label,
+                    )
                 },
-                onSearchClick = {
-                    // Cross-snapshot search arrives with history in Task 7.
-                },
+                label = { Text(destination.label) },
+                modifier = Modifier.testTag("bottom_${destination.route}"),
             )
         }
-        composable(
-            route = Routes.DETAIL,
-            arguments = listOf(
-                navArgument("projectId") { type = NavType.StringType },
-            ),
-        ) { backStackEntry ->
-            val projectId = backStackEntry.arguments
-                ?.getString("projectId")
-                ?.let(Uri::decode)
-                .orEmpty()
-            DetailScreen(
-                projectId = projectId,
-                onBack = { navController.popBackStack() },
-                // Task 7 supplies persistence-backed favorite and note callbacks.
-                onFavoriteClick = null,
-                onWriteNoteClick = null,
-            )
+    }
+}
+
+private fun NavHostController.navigateTopLevel(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
         }
+        launchSingleTop = true
+        restoreState = true
     }
 }

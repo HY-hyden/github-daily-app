@@ -142,7 +142,7 @@ fun ProjectCard(
                     ) {
                         Icon(
                             imageVector = favoriteIcon,
-                            contentDescription = null,
+                            contentDescription = if (isFavorite) "取消收藏" else "收藏",
                             tint = favoriteTint,
                             modifier = Modifier.size(20.dp),
                         )
@@ -157,7 +157,7 @@ fun ProjectCard(
                 }
                 Spacer(modifier = Modifier.width(2.dp))
                 Text(
-                    text = "收藏",
+                    text = if (isFavorite) "已收藏" else "收藏",
                     style = MaterialTheme.typography.labelLarge,
                     color = favoriteTint,
                 )

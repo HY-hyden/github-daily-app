@@ -111,6 +111,83 @@ interface DailyDao {
     )
     suspend fun getProjectsForDate(date: String): List<ProjectEntity>
 
+    @Query(
+        """
+        SELECT projects.*, snapshot_items.rank AS rank
+        FROM projects
+        INNER JOIN snapshot_items ON projects.id = snapshot_items.projectId
+        WHERE snapshot_items.date = :date
+        ORDER BY snapshot_items.rank ASC
+        """
+    )
+    fun observeRankedProjectsForDate(date: String): Flow<List<RankedProject>>
+
+    @Query(
+        """
+        SELECT p.id AS id,
+               p.fullName AS fullName,
+               p.url AS url,
+               p.stars AS stars,
+               p.language AS language,
+               p.description AS description,
+               p.plainSummary AS plainSummary,
+               p.aiOneLiner AS aiOneLiner,
+               p.category AS category,
+               COUNT(DISTINCT snapshot_items.date) AS appearances,
+               MAX(snapshot_items.date) AS latestDate,
+               MIN(snapshot_items.rank) AS bestRank
+        FROM projects p
+        INNER JOIN snapshot_items ON snapshot_items.projectId = p.id
+        WHERE :query = ''
+           OR p.fullName LIKE '%' || :query || '%'
+           OR p.description LIKE '%' || :query || '%'
+           OR COALESCE(p.plainSummary, '') LIKE '%' || :query || '%'
+        GROUP BY p.id
+        ORDER BY latestDate DESC, bestRank ASC, p.stars DESC
+        """
+    )
+    fun observeHistoryProjects(query: String): Flow<List<HistoryProject>>
+
+    @Query(
+        """
+        SELECT p.*, favorites.favoriteAt AS favoriteAt, COALESCE(notes.tags, '') AS tags
+        FROM favorites
+        INNER JOIN projects p ON p.fullName = favorites.fullName
+        LEFT JOIN notes ON notes.fullName = p.fullName
+        ORDER BY favorites.favoriteAt DESC
+        """
+    )
+    fun observeFavoriteProjects(): Flow<List<FavoriteProject>>
+
+    @Query("SELECT fullName FROM favorites ORDER BY favoriteAt DESC")
+    fun observeFavoriteNames(): Flow<List<String>>
+
+    @Query(
+        """
+        SELECT p.id AS id,
+               p.fullName AS fullName,
+               p.url AS url,
+               p.stars AS stars,
+               p.language AS language,
+               p.description AS description,
+               p.plainSummary AS plainSummary,
+               p.aiOneLiner AS aiOneLiner,
+               p.category AS category,
+               notes.text AS noteText,
+               notes.tags AS tags,
+               notes.updatedAt AS updatedAt
+        FROM notes
+        INNER JOIN projects p ON p.fullName = notes.fullName
+        ORDER BY notes.updatedAt DESC
+        """
+    )
+    fun observeNoteProjects(): Flow<List<NoteProject>>
+
+    @Query("SELECT * FROM projects WHERE fullName = :fullName LIMIT 1")
+    suspend fun getProjectByFullName(fullName: String): ProjectEntity?
+
+    @Query("SELECT * FROM notes WHERE fullName = :fullName")
+    fun observeNote(fullName: String): Flow<NoteEntity?>
     @Upsert
     suspend fun upsertFavorite(favorite: FavoriteEntity)
 

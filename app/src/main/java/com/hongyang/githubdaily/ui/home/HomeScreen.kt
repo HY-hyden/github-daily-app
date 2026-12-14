@@ -56,7 +56,7 @@ fun HomeScreen(
         state = state,
         onProjectClick = onProjectClick,
         onProjectLongClick = viewModel::toggleSelected,
-        onFavoriteClick = { /* Favorites are wired in Task 7. */ },
+        onFavoriteClick = viewModel::toggleFavorite,
         onSearchClick = onSearchClick,
         onRefresh = viewModel::refresh,
         onPeriodChange = viewModel::setPeriod,
@@ -137,11 +137,12 @@ private fun HomeBody(
                             aiOneLiner = item.aiOneLiner,
                             onClick = { onProjectClick(item.id) },
                             onLongClick = { onProjectLongClick(item.id) },
-                            onFavoriteClick = { onFavoriteClick(item.id) },
+                            onFavoriteClick = { onFavoriteClick(item.fullName) },
                             growth = item.growth,
                             usability = item.usability,
                             difficulty = item.difficulty,
                             selected = item.id in state.selectedIds,
+                            isFavorite = item.fullName in state.favoriteFullNames,
                         )
                     }
                 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hongyang.githubdaily.data.local.dao.DailyDao
 import com.hongyang.githubdaily.data.local.dao.RankedProject
+import com.hongyang.githubdaily.data.local.entity.FavoriteEntity
 import com.hongyang.githubdaily.data.repository.DailyRepository
 import com.hongyang.githubdaily.data.repository.SyncResult
 import com.hongyang.githubdaily.ui.components.DEFAULT_DIFFICULTY
@@ -50,6 +51,7 @@ data class HomeUiState(
     val period: HomePeriod = HomePeriod.TODAY,
     val category: HomeCategory = HomeCategory.ALL,
     val selectedIds: Set<String> = emptySet(),
+    val favoriteFullNames: Set<String> = emptySet(),
     val isRefreshing: Boolean = false,
     val error: String? = null,
 ) {
@@ -169,13 +171,15 @@ class HomeViewModel @Inject constructor(
         coreState,
         _isRefreshing,
         _selectedIds,
-    ) { core, isRefreshing, selectedIds ->
+        dao.observeFavoriteNames(),
+    ) { core, isRefreshing, selectedIds, favoriteFullNames ->
         HomeUiState(
             date = core.date,
             projects = core.projects,
             period = core.period,
             category = core.category,
             selectedIds = selectedIds,
+            favoriteFullNames = favoriteFullNames.toSet(),
             isRefreshing = isRefreshing,
             error = core.error,
         )
@@ -201,6 +205,16 @@ class HomeViewModel @Inject constructor(
 
     fun clearSelection() {
         _selectedIds.value = emptySet()
+    }
+
+    fun toggleFavorite(fullName: String) {
+        viewModelScope.launch {
+            if (dao.getFavorite(fullName) == null) {
+                dao.upsertFavorite(FavoriteEntity(fullName, System.currentTimeMillis()))
+            } else {
+                dao.deleteFavorite(fullName)
+            }
+        }
     }
 
     fun refresh() {

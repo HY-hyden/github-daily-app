@@ -5,13 +5,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hongyang.githubdaily.data.local.dao.DailyDao
 import com.hongyang.githubdaily.data.local.dao.RankedProject
+import com.hongyang.githubdaily.data.local.entity.FavoriteEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class DetailProject(
     val id: String,
@@ -31,31 +33,36 @@ data class DetailUiState(
     val projectId: String,
     val isLoading: Boolean = false,
     val project: DetailProject? = null,
+    val isFavorite: Boolean = false,
     val error: String? = null,
 )
 
 @HiltViewModel
 class DetailViewModel @Inject constructor(
-    dao: DailyDao,
+    private val dao: DailyDao,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val projectId: String = savedStateHandle.get<String>("projectId").orEmpty()
 
-    val uiState: StateFlow<DetailUiState> = dao.observeRankedProject(projectId)
-        .map { rankedProject ->
-            if (rankedProject == null) {
-                DetailUiState(
-                    projectId = projectId,
-                    error = "没有找到这个项目，可能尚未同步到本机。",
-                )
-            } else {
-                DetailUiState(
-                    projectId = projectId,
-                    project = rankedProject.toDetailProject(),
-                )
-            }
+    val uiState: StateFlow<DetailUiState> = combine(
+        dao.observeRankedProject(projectId),
+        dao.observeFavoriteNames(),
+    ) { rankedProject, favoriteNames ->
+        if (rankedProject == null) {
+            DetailUiState(
+                projectId = projectId,
+                error = "没有找到这个项目，可能尚未同步到本机。",
+            )
+        } else {
+            val project = rankedProject.toDetailProject()
+            DetailUiState(
+                projectId = projectId,
+                project = project,
+                isFavorite = project.fullName in favoriteNames,
+            )
         }
+    }
         .catch {
             emit(
                 DetailUiState(
@@ -73,6 +80,17 @@ class DetailViewModel @Inject constructor(
                 error = if (projectId.isBlank()) "项目 ID 无效。" else null,
             ),
         )
+
+    fun toggleFavorite() {
+        val project = uiState.value.project ?: return
+        viewModelScope.launch {
+            if (dao.getFavorite(project.fullName) == null) {
+                dao.upsertFavorite(FavoriteEntity(project.fullName, System.currentTimeMillis()))
+            } else {
+                dao.deleteFavorite(project.fullName)
+            }
+        }
+    }
 }
 
 private fun RankedProject.toDetailProject(): DetailProject = DetailProject(

@@ -150,6 +150,87 @@ class DailyDaoTest {
     }
 
     @Test
+    fun historyQueryMergesAppearancesAndSearchesPlainSummary() = runTest {
+        val firstDate = "2026-12-12"
+        val secondDate = "2026-12-13"
+        val projectA = ProjectEntity(
+            id = "owner/a",
+            fullName = "owner/a",
+            url = "https://github.com/owner/a",
+            stars = 300,
+            language = "Kotlin",
+            description = "a description",
+            plainSummary = "plain-a",
+            aiOneLiner = "ai-a",
+            category = "效率",
+        )
+        val projectB = ProjectEntity(
+            id = "owner/b",
+            fullName = "owner/b",
+            url = "https://github.com/owner/b",
+            stars = 200,
+            language = "Rust",
+            description = "b description",
+            plainSummary = "plain-b",
+            aiOneLiner = "ai-b",
+            category = "开发",
+        )
+        dao.upsertSnapshot(SnapshotEntity(firstDate, "first", "source", "<html/>", 1L))
+        dao.upsertSnapshot(SnapshotEntity(secondDate, "second", "source", "<html/>", 2L))
+        dao.upsertProjects(listOf(projectA, projectB))
+        dao.upsertItems(
+            listOf(
+                SnapshotItemEntity(firstDate, projectA.id, rank = 2, stars = 200),
+                SnapshotItemEntity(firstDate, projectB.id, rank = 1, stars = 100),
+                SnapshotItemEntity(secondDate, projectA.id, rank = 1, stars = 300),
+                SnapshotItemEntity(secondDate, projectB.id, rank = 3, stars = 200),
+            ),
+        )
+
+        val merged = dao.observeHistoryProjects("").first()
+        val mergedA = merged.first { it.id == projectA.id }
+        assertEquals(2, mergedA.appearances)
+        assertEquals(secondDate, mergedA.latestDate)
+        assertEquals(1, mergedA.bestRank)
+        assertEquals(listOf(projectA.id, projectB.id), merged.map { it.id })
+
+        val search = dao.observeHistoryProjects("plain-b").first()
+        assertEquals(listOf(projectB.id), search.map { it.id })
+
+        val day = dao.observeRankedProjectsForDate(firstDate).first()
+        assertEquals(listOf(projectB.id, projectA.id), day.map { it.project.id })
+    }
+
+    @Test
+    fun favoriteAndNoteQueriesJoinProjectDetails() = runTest {
+        val project = ProjectEntity(
+            id = "owner/repo",
+            fullName = "owner/repo",
+            url = "https://github.com/owner/repo",
+            stars = 7300,
+            language = "Kotlin",
+            description = "desc",
+            plainSummary = "plain",
+            aiOneLiner = "ai",
+            category = "效率",
+        )
+        val now = 123L
+        dao.upsertProjects(listOf(project))
+        dao.upsertFavorite(FavoriteEntity(project.fullName, now))
+        dao.upsertNote(NoteEntity(project.fullName, "我的笔记", "效率,待尝试", now))
+
+        val favorite = dao.observeFavoriteProjects().first().single()
+        assertEquals(project.id, favorite.project.id)
+        assertEquals(now, favorite.favoriteAt)
+        assertEquals("效率,待尝试", favorite.tags)
+
+        val note = dao.observeNoteProjects().first().single()
+        assertEquals(project.id, note.id)
+        assertEquals("我的笔记", note.noteText)
+        assertEquals("效率,待尝试", note.tags)
+        assertEquals(now, note.updatedAt)
+    }
+    @Test
     fun rankedQueriesUseSnapshotRanksAndPreserveHistoricalStars() = runTest {
         val earlierDate = "2026-12-12"
         val latestDate = "2026-12-13"

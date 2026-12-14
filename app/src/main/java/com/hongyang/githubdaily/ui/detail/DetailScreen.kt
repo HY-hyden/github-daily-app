@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -62,16 +63,15 @@ import kotlinx.coroutines.launch
 fun DetailScreen(
     projectId: String,
     onBack: () -> Unit,
-    onFavoriteClick: ((DetailProject) -> Unit)? = null,
-    onWriteNoteClick: ((DetailProject) -> Unit)? = null,
+    onWriteNoteClick: (String) -> Unit = {},
     viewModel: DetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     DetailContent(
         state = state.copy(projectId = projectId),
         onBack = onBack,
-        onFavoriteClick = onFavoriteClick,
-        onWriteNoteClick = onWriteNoteClick,
+        onFavoriteClick = { viewModel.toggleFavorite() },
+        onWriteNoteClick = { onWriteNoteClick(it.id) },
     )
 }
 
@@ -114,16 +114,17 @@ internal fun DetailContent(
         bottomBar = {
             if (project != null) {
                 DetailActionBar(
+                    isFavorite = state.isFavorite,
                     onFavoriteClick = {
                         if (onFavoriteClick == null) {
-                            showMessage("收藏功能将在后续版本接入")
+                            showMessage("当前无法使用收藏功能")
                         } else {
                             onFavoriteClick(project)
                         }
                     },
                     onWriteNoteClick = {
                         if (onWriteNoteClick == null) {
-                            showMessage("笔记功能将在后续版本接入")
+                            showMessage("当前无法使用笔记功能")
                         } else {
                             onWriteNoteClick(project)
                         }
@@ -343,6 +344,7 @@ private fun DetailTextCard(
 
 @Composable
 private fun DetailActionBar(
+    isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
     onWriteNoteClick: () -> Unit,
     onCopyLinkClick: () -> Unit,
@@ -360,8 +362,13 @@ private fun DetailActionBar(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(
-                    text = "收藏",
-                    icon = { Icon(Icons.Filled.FavoriteBorder, contentDescription = null) },
+                    text = if (isFavorite) "已收藏" else "收藏",
+                    icon = {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = null,
+                        )
+                    },
                     onClick = onFavoriteClick,
                     modifier = Modifier.weight(1f),
                 )
