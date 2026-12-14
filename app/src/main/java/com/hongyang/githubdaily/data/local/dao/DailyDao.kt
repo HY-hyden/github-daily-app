@@ -51,6 +51,9 @@ interface DailyDao {
     @Query("SELECT date FROM snapshots ORDER BY date DESC")
     suspend fun getSnapshotDates(): List<String>
 
+    @Query("SELECT date, sourceNote FROM snapshots ORDER BY date DESC")
+    suspend fun getSnapshotSources(): List<SnapshotSource>
+
     @Query(
         """
         SELECT projects.*, snapshot_items.rank AS rank

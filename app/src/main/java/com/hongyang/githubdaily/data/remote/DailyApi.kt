@@ -1,8 +1,6 @@
 package com.hongyang.githubdaily.data.remote
 
 import java.io.IOException
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -32,7 +30,7 @@ open class DailyApi(
     open suspend fun fetchLatest(): String = fetchRelative("latest.json")
 
     open suspend fun fetchHistoryIndex(): List<String> {
-        val payload = fetchRelative("history/index.json")
+        val payload = fetchRelative("history-v3/index.json")
         return json.decodeFromString<HistoryIndexDto>(payload)
             .dates
             .filter { DATE_PATTERN.matches(it) }
@@ -42,7 +40,7 @@ open class DailyApi(
 
     open suspend fun fetchHistory(date: String): String {
         require(DATE_PATTERN.matches(date)) { "Invalid history date: $date" }
-        return fetchRelative("history/$date.json")
+        return fetchRelative("history-v3/$date.json")
     }
 
     private suspend fun fetchRelative(relativePath: String): String = withContext(Dispatchers.IO) {
@@ -66,8 +64,7 @@ open class DailyApi(
 
     private fun fetch(url: String): String {
         val requestUrl = if (url.contains("jsdelivr.net")) {
-            val cacheDay = LocalDate.now(ZoneId.of("Asia/Shanghai"))
-            "$url?day=$cacheDay"
+            "$url?v=${System.currentTimeMillis()}"
         } else {
             url
         }

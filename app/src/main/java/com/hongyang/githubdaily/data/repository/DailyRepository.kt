@@ -22,7 +22,7 @@ class DailyRepository(
 
         // Backfill older dates first so the latest snapshot remains the newest project state.
         syncHistory(
-            knownDates = dao.getSnapshotDates().toSet(),
+            existingSources = dao.getSnapshotSources().associate { it.date to it.sourceNote },
             latestDate = latestSnapshot.date,
         )
         persistSnapshot(latestSnapshot)
@@ -37,7 +37,7 @@ class DailyRepository(
 }
 
 private suspend fun DailyRepository.syncHistory(
-    knownDates: Set<String>,
+    existingSources: Map<String, String>,
     latestDate: String,
 ) {
     val historyDates = try {
@@ -50,7 +50,9 @@ private suspend fun DailyRepository.syncHistory(
 
     val missingDates = historyDates
         .asSequence()
-        .filter { it != latestDate && it !in knownDates }
+        .filter { date ->
+            date != latestDate && existingSources[date]?.contains(AI_HISTORY_MARKER) != true
+        }
         .sorted()
         .take(MAX_HISTORY_BACKFILL_DAYS)
         .toList()
@@ -78,6 +80,7 @@ private suspend fun DailyRepository.persistSnapshot(snapshot: DailySnapshot) {
 }
 
 private const val MAX_HISTORY_BACKFILL_DAYS = 30
+private const val AI_HISTORY_MARKER = "AI 文案已补全"
 
 fun DailySnapshot.toEntity(): SnapshotEntity = SnapshotEntity(
     date = date,

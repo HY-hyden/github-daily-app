@@ -52,7 +52,7 @@ class DailyApiTest {
 
         assertEquals(listOf("2026-12-14"), api.fetchHistoryIndex())
         assertEquals("""{"date":"2026-12-14","items":[]}""", api.fetchHistory("2026-12-14"))
-        assertEquals("/history/index.json", server.takeRequest().path)
-        assertEquals("/history/2026-12-14.json", server.takeRequest().path)
+        assertEquals("/history-v3/index.json", server.takeRequest().path)
+        assertEquals("/history-v3/2026-12-14.json", server.takeRequest().path)
     }
 }

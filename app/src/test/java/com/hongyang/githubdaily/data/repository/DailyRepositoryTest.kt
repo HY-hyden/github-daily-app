@@ -7,6 +7,7 @@ import com.hongyang.githubdaily.data.local.dao.HistoryProject
 import com.hongyang.githubdaily.data.local.dao.NoteProject
 import com.hongyang.githubdaily.data.local.dao.ProjectStars
 import com.hongyang.githubdaily.data.local.dao.RankedProject
+import com.hongyang.githubdaily.data.local.dao.SnapshotSource
 import com.hongyang.githubdaily.data.local.entity.FavoriteEntity
 import com.hongyang.githubdaily.data.local.entity.NoteEntity
 import com.hongyang.githubdaily.data.local.entity.ProjectEntity
@@ -192,6 +193,9 @@ class DailyRepositoryTest {
         override suspend fun getLatestDate(): String? = currentDate
         override fun observeSnapshotDates(): Flow<List<String>> = flowOf(emptyList())
         override suspend fun getSnapshotDates(): List<String> = writtenDates.toList()
+
+        override suspend fun getSnapshotSources(): List<SnapshotSource> =
+            writtenDates.map { SnapshotSource(it, lastAtomicSnapshot?.sourceNote.orEmpty()) }
         override fun observeLatestRankedProjects(): Flow<List<RankedProject>> = flowOf(emptyList())
         override fun observeRankedProject(id: String): Flow<RankedProject?> = flowOf(null)
         override fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>> = flowOf(emptyList())
