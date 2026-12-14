@@ -12,6 +12,7 @@ import com.hongyang.githubdaily.data.local.entity.ProjectEntity
 import com.hongyang.githubdaily.data.local.entity.SnapshotEntity
 import com.hongyang.githubdaily.data.local.entity.SnapshotItemEntity
 import com.hongyang.githubdaily.data.remote.DailyApi
+import com.hongyang.githubdaily.ui.selection.SelectionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -69,7 +70,7 @@ class HomeViewModelTest {
                 ),
             )
         }
-        val viewModel = HomeViewModel(dao, dailyRepositoryForTest(dao))
+        val viewModel = HomeViewModel(dao, dailyRepositoryForTest(dao), SelectionStore())
         val collectionJob = launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 

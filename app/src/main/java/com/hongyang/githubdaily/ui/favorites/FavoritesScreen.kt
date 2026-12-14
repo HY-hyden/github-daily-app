@@ -42,6 +42,7 @@ fun FavoritesScreen(
         onCategoryClick = viewModel::selectCategory,
         onTagClick = viewModel::selectTag,
         onRemoveFavorite = viewModel::removeFavorite,
+        onProjectLongClick = viewModel::toggleSelection,
     )
 }
 
@@ -55,6 +56,7 @@ internal fun FavoritesContent(
     onCategoryClick: (String) -> Unit,
     onTagClick: (String) -> Unit,
     onRemoveFavorite: (String) -> Unit,
+    onProjectLongClick: (FavoriteItem) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -114,6 +116,8 @@ internal fun FavoritesContent(
                         onClick = { onProjectClick(project.id) },
                         actionLabel = "取消收藏",
                         onActionClick = { onRemoveFavorite(project.fullName) },
+                        onLongClick = { onProjectLongClick(project) },
+                        selected = project.id in state.selectedIds,
                     )
                 }
             }

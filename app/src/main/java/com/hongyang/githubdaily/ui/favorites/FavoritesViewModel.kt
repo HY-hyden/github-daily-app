@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.hongyang.githubdaily.data.local.dao.DailyDao
 import com.hongyang.githubdaily.data.local.dao.FavoriteProject
 import com.hongyang.githubdaily.ui.home.resolveHomeCategory
+import com.hongyang.githubdaily.ui.selection.SelectionStore
+import com.hongyang.githubdaily.ui.selection.toSelectedProject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,11 +39,13 @@ data class FavoritesUiState(
     val selectedLanguage: String? = null,
     val selectedCategory: String? = null,
     val selectedTag: String? = null,
+    val selectedIds: Set<String> = emptySet(),
 )
 
 @HiltViewModel
 class FavoritesViewModel @Inject constructor(
     private val dao: DailyDao,
+    private val selectionStore: SelectionStore,
 ) : ViewModel() {
 
     private val _language = MutableStateFlow<String?>(null)
@@ -52,12 +56,17 @@ class FavoritesViewModel @Inject constructor(
         projects.map(FavoriteProject::toItem)
     }
 
+    private val selectedIds = selectionStore.selected.map { selected ->
+        selected.map { it.id }.toSet()
+    }
+
     val uiState: StateFlow<FavoritesUiState> = combine(
         allProjects,
         _language,
         _category,
         _tag,
-    ) { projects, language, category, tag ->
+        selectedIds,
+    ) { projects, language, category, tag, selectedIds ->
         val filtered = projects.filter { project ->
             (language == null || project.language == language) &&
                 (category == null || project.category == category) &&
@@ -71,6 +80,7 @@ class FavoritesViewModel @Inject constructor(
             selectedLanguage = language,
             selectedCategory = category,
             selectedTag = tag,
+            selectedIds = selectedIds,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -92,6 +102,19 @@ class FavoritesViewModel @Inject constructor(
 
     fun removeFavorite(fullName: String) {
         viewModelScope.launch { dao.deleteFavorite(fullName) }
+    }
+
+    fun toggleSelection(project: FavoriteItem) {
+        selectionStore.toggle(
+            toSelectedProject(
+                id = project.id,
+                name = project.fullName,
+                url = project.url,
+                plainSummary = project.plainSummary,
+                description = project.description,
+                type = project.category,
+            ),
+        )
     }
 }
 

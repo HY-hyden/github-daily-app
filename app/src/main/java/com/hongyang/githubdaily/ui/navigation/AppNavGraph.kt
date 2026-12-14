@@ -1,22 +1,30 @@
 package com.hongyang.githubdaily.ui.navigation
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -25,6 +33,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hongyang.githubdaily.ui.detail.DetailScreen
 import com.hongyang.githubdaily.ui.favorites.FavoritesScreen
 import com.hongyang.githubdaily.ui.history.HistoryScreen
@@ -32,6 +42,8 @@ import com.hongyang.githubdaily.ui.home.HomeScreen
 import com.hongyang.githubdaily.ui.my.MyScreen
 import com.hongyang.githubdaily.ui.notes.NoteEditScreen
 import com.hongyang.githubdaily.ui.notes.NotesScreen
+import com.hongyang.githubdaily.ui.selection.SelectionPreviewScreen
+import com.hongyang.githubdaily.ui.selection.SelectionViewModel
 
 object Routes {
     const val HOME = "home"
@@ -39,6 +51,7 @@ object Routes {
     const val FAVORITES = "favorites"
     const val MY = "my"
     const val NOTES = "notes"
+    const val SELECTION = "selection"
     const val DETAIL = "detail/{projectId}"
     const val NOTE_EDIT = "note/{projectId}"
 
@@ -61,18 +74,31 @@ internal val TopLevelDestinations = listOf(
 )
 
 @Composable
-fun AppNavGraph(navController: NavHostController = rememberNavController()) {
+fun AppNavGraph(
+    navController: NavHostController = rememberNavController(),
+    selectionViewModel: SelectionViewModel = hiltViewModel(),
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
+    val selection by selectionViewModel.uiState.collectAsStateWithLifecycle()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = TopLevelDestinations.any { it.route == currentRoute }
 
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                AppBottomBar(
-                    currentRoute = currentRoute,
-                    onNavigate = { route -> navController.navigateTopLevel(route) },
-                )
+                Column {
+                    if (selection.projects.isNotEmpty()) {
+                        GlobalSelectionBar(
+                            selectedCount = selection.projects.size,
+                            onClear = selectionViewModel::clear,
+                            onOpenSelection = { navController.navigate(Routes.SELECTION) },
+                        )
+                    }
+                    AppBottomBar(
+                        currentRoute = currentRoute,
+                        onNavigate = { route -> navController.navigateTopLevel(route) },
+                    )
+                }
             }
         },
     ) { innerPadding ->
@@ -100,6 +126,11 @@ fun AppNavGraph(navController: NavHostController = rememberNavController()) {
             }
             composable(Routes.MY) {
                 MyScreen()
+            }
+            composable(Routes.SELECTION) {
+                SelectionPreviewScreen(
+                    onBack = { navController.popBackStack() },
+                )
             }
             composable(Routes.NOTES) {
                 NotesScreen(
@@ -130,6 +161,30 @@ fun AppNavGraph(navController: NavHostController = rememberNavController()) {
                     onBack = { navController.popBackStack() },
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun GlobalSelectionBar(
+    selectedCount: Int,
+    onClear: () -> Unit,
+    onOpenSelection: () -> Unit,
+) {
+    Surface(tonalElevation = 3.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "已选 $selectedCount 项",
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onClear) { Text("清空") }
+            FilledTonalButton(onClick = onOpenSelection) { Text("生成提示词") }
         }
     }
 }

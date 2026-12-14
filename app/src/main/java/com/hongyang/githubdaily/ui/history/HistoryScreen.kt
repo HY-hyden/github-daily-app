@@ -43,6 +43,7 @@ fun HistoryScreen(
         onQueryChange = viewModel::setQuery,
         onDateClick = viewModel::selectDate,
         onProjectClick = onProjectClick,
+        onProjectLongClick = viewModel::toggleSelection,
     )
 }
 
@@ -53,6 +54,7 @@ internal fun HistoryContent(
     onQueryChange: (String) -> Unit,
     onDateClick: (String) -> Unit,
     onProjectClick: (String) -> Unit,
+    onProjectLongClick: (HistoryItem) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -130,6 +132,8 @@ internal fun HistoryContent(
                                 summary = project.plainSummary.ifBlank { project.description },
                                 aiOneLiner = project.aiOneLiner,
                                 onClick = { onProjectClick(project.id) },
+                                onLongClick = { onProjectLongClick(project) },
+                                selected = project.id in state.selectedIds,
                             )
                         }
                     }

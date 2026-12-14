@@ -9,6 +9,8 @@ import com.hongyang.githubdaily.data.repository.DailyRepository
 import com.hongyang.githubdaily.data.repository.SyncResult
 import com.hongyang.githubdaily.ui.components.DEFAULT_DIFFICULTY
 import com.hongyang.githubdaily.ui.components.DEFAULT_USABILITY
+import com.hongyang.githubdaily.ui.selection.SelectionStore
+import com.hongyang.githubdaily.ui.selection.toSelectedProject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -66,6 +69,7 @@ data class HomeUiState(
 class HomeViewModel @Inject constructor(
     private val dao: DailyDao,
     private val repository: DailyRepository,
+    private val selectionStore: SelectionStore,
 ) : ViewModel() {
 
     private val _period = MutableStateFlow(HomePeriod.TODAY)
@@ -73,9 +77,6 @@ class HomeViewModel @Inject constructor(
 
     private val _category = MutableStateFlow(HomeCategory.ALL)
     val category: StateFlow<HomeCategory> = _category.asStateFlow()
-
-    private val _selectedIds = MutableStateFlow<Set<String>>(emptySet())
-    val selectedIds: StateFlow<Set<String>> = _selectedIds.asStateFlow()
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
@@ -167,10 +168,14 @@ class HomeViewModel @Inject constructor(
         )
     }
 
+    private val selectedIds = selectionStore.selected.map { selected ->
+        selected.map { it.id }.toSet()
+    }
+
     val uiState: StateFlow<HomeUiState> = combine(
         coreState,
         _isRefreshing,
-        _selectedIds,
+        selectedIds,
         dao.observeFavoriteNames(),
     ) { core, isRefreshing, selectedIds, favoriteFullNames ->
         HomeUiState(
@@ -197,15 +202,19 @@ class HomeViewModel @Inject constructor(
         _category.value = category
     }
 
-    fun toggleSelected(id: String) {
-        _selectedIds.value = _selectedIds.value.toMutableSet().apply {
-            if (!add(id)) remove(id)
-        }
+    fun toggleSelected(project: HomeProject) {
+        selectionStore.toggle(
+            toSelectedProject(
+                id = project.id,
+                name = project.fullName,
+                url = project.url,
+                plainSummary = project.plainSummary,
+                description = project.description,
+                type = project.category?.label ?: "其他",
+            ),
+        )
     }
 
-    fun clearSelection() {
-        _selectedIds.value = emptySet()
-    }
 
     fun toggleFavorite(fullName: String) {
         viewModelScope.launch {

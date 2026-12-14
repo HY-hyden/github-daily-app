@@ -6,6 +6,8 @@ import com.hongyang.githubdaily.data.local.dao.DailyDao
 import com.hongyang.githubdaily.data.local.dao.HistoryProject
 import com.hongyang.githubdaily.data.local.dao.RankedProject
 import com.hongyang.githubdaily.ui.home.resolveHomeCategory
+import com.hongyang.githubdaily.ui.selection.SelectionStore
+import com.hongyang.githubdaily.ui.selection.toSelectedProject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +39,7 @@ data class HistoryUiState(
     val query: String = "",
     val selectedDate: String? = null,
     val projects: List<HistoryItem> = emptyList(),
+    val selectedIds: Set<String> = emptySet(),
 ) {
     val isSearching: Boolean get() = query.isNotBlank()
 }
@@ -44,6 +47,7 @@ data class HistoryUiState(
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
     dao: DailyDao,
+    private val selectionStore: SelectionStore,
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
@@ -66,17 +70,23 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
+    private val selectedIds = selectionStore.selected.map { selected ->
+        selected.map { it.id }.toSet()
+    }
+
     val uiState: StateFlow<HistoryUiState> = combine(
         dao.observeSnapshotDates(),
         _query,
         _selectedDate,
         projects,
-    ) { dates, query, selectedDate, projects ->
+        selectedIds,
+    ) { dates, query, selectedDate, projects, selectedIds ->
         HistoryUiState(
             dates = dates,
             query = query,
             selectedDate = selectedDate,
             projects = projects,
+            selectedIds = selectedIds,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -90,6 +100,19 @@ class HistoryViewModel @Inject constructor(
 
     fun selectDate(date: String) {
         _selectedDate.value = if (_selectedDate.value == date) null else date
+    }
+
+    fun toggleSelection(project: HistoryItem) {
+        selectionStore.toggle(
+            toSelectedProject(
+                id = project.id,
+                name = project.fullName,
+                url = project.url,
+                plainSummary = project.plainSummary,
+                description = project.description,
+                type = project.category,
+            ),
+        )
     }
 }
 

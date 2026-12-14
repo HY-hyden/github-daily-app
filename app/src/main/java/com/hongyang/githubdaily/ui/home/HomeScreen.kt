@@ -61,7 +61,6 @@ fun HomeScreen(
         onRefresh = viewModel::refresh,
         onPeriodChange = viewModel::setPeriod,
         onCategoryChange = viewModel::setCategory,
-        onClearSelection = viewModel::clearSelection,
     )
 }
 
@@ -69,13 +68,12 @@ fun HomeScreen(
 fun HomeContent(
     state: HomeUiState,
     onProjectClick: (String) -> Unit,
-    onProjectLongClick: (String) -> Unit,
+    onProjectLongClick: (HomeProject) -> Unit,
     onFavoriteClick: (String) -> Unit,
     onSearchClick: () -> Unit,
     onRefresh: () -> Unit,
     onPeriodChange: (HomePeriod) -> Unit,
     onCategoryChange: (HomeCategory) -> Unit,
-    onClearSelection: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -86,14 +84,7 @@ fun HomeContent(
                 onRefresh = onRefresh,
             )
         },
-        bottomBar = {
-            if (state.selectedIds.isNotEmpty()) {
-                SelectionBar(
-                    selectedCount = state.selectedIds.size,
-                    onClear = onClearSelection,
-                )
-            }
-        },
+
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
             PeriodTabs(period = state.period, onPeriodChange = onPeriodChange)
@@ -113,7 +104,7 @@ fun HomeContent(
 private fun HomeBody(
     state: HomeUiState,
     onProjectClick: (String) -> Unit,
-    onProjectLongClick: (String) -> Unit,
+    onProjectLongClick: (HomeProject) -> Unit,
     onFavoriteClick: (String) -> Unit,
     onRefresh: () -> Unit,
 ) {
@@ -136,7 +127,7 @@ private fun HomeBody(
                             project = item.toDailyProject(),
                             aiOneLiner = item.aiOneLiner,
                             onClick = { onProjectClick(item.id) },
-                            onLongClick = { onProjectLongClick(item.id) },
+                            onLongClick = { onProjectLongClick(item) },
                             onFavoriteClick = { onFavoriteClick(item.fullName) },
                             growth = item.growth,
                             usability = item.usability,
@@ -290,30 +281,6 @@ private fun ErrorBanner(message: String) {
     }
 }
 
-@Composable
-private fun SelectionBar(selectedCount: Int, onClear: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "已选 $selectedCount 项",
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f),
-            )
-            Button(onClick = onClear) {
-                Text(text = "取消选择")
-            }
-        }
-    }
-}
 
 private fun HomeProject.toDailyProject(): DailyProject = DailyProject(
     id = id,

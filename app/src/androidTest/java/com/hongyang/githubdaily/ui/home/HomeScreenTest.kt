@@ -112,7 +112,7 @@ class HomeScreenTest {
     @Test
     fun homeContentShowsHeaderFiltersSelectionAndCallbacks() {
         var clickedId: String? = null
-        var longClickedId: String? = null
+        var longClickedId: HomeProject? = null
 
         composeTestRule.setContent {
             HomeContent(
@@ -128,7 +128,6 @@ class HomeScreenTest {
                 onRefresh = {},
                 onPeriodChange = {},
                 onCategoryChange = {},
-                onClearSelection = {},
             )
         }
 
@@ -136,13 +135,12 @@ class HomeScreenTest {
         composeTestRule.onNodeWithText("今日快照 · 2026-12-13").assertIsDisplayed()
         listOf("今日", "本周", "本月", "全部", "AI", "开发", "系统", "手机", "影音", "效率")
             .forEach { composeTestRule.onNodeWithText(it).assertExists() }
-        composeTestRule.onNodeWithText("已选 1 项").assertIsDisplayed()
 
         composeTestRule.onNodeWithText("#3").performClick()
         composeTestRule.onNodeWithText("#3").performSemanticsAction(SemanticsActions.OnLongClick)
         composeTestRule.runOnIdle {
             assertEquals("owner/repo", clickedId)
-            assertEquals("owner/repo", longClickedId)
+            assertEquals("owner/repo", longClickedId?.id)
         }
     }
 
@@ -160,7 +158,6 @@ class HomeScreenTest {
                 onRefresh = {},
                 onPeriodChange = {},
                 onCategoryChange = {},
-                onClearSelection = {},
             )
         }
 
@@ -206,7 +203,6 @@ class HomeScreenTest {
                         projects = allProjects.filter { category.matchesProject(it.category) },
                     )
                 },
-                onClearSelection = {},
             )
         }
 
@@ -234,7 +230,6 @@ class HomeScreenTest {
                 onRefresh = {},
                 onPeriodChange = {},
                 onCategoryChange = {},
-                onClearSelection = {},
             )
         }
 

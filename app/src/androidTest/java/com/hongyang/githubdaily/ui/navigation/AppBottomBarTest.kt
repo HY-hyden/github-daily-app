@@ -36,4 +36,28 @@ class AppBottomBarTest {
             assertEquals(Routes.HISTORY, navigatedRoute)
         }
     }
+
+    @Test
+    fun globalSelectionBarShowsCountAndOpensPreview() {
+        var opened = false
+        var cleared = false
+
+        composeTestRule.setContent {
+            GitHubDailyTheme {
+                GlobalSelectionBar(
+                    selectedCount = 2,
+                    onClear = { cleared = true },
+                    onOpenSelection = { opened = true },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("已选 2 项").assertIsDisplayed()
+        composeTestRule.onNodeWithText("生成提示词").performClick()
+        composeTestRule.onNodeWithText("清空").performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(true, opened)
+            assertEquals(true, cleared)
+        }
+    }
 }
