@@ -14,5 +14,6 @@ data class ProjectEntity(
     val description: String,
     val plainSummary: String? = null,
     val aiOneLiner: String? = null,
+    val detailText: String? = null,
     val category: String? = null,
 )

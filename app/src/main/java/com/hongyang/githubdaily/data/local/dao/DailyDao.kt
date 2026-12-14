@@ -59,6 +59,18 @@ interface DailyDao {
 
     @Query(
         """
+        SELECT projects.*, snapshot_items.rank AS rank
+        FROM projects
+        INNER JOIN snapshot_items ON projects.id = snapshot_items.projectId
+        WHERE projects.id = :id
+        ORDER BY snapshot_items.date DESC
+        LIMIT 1
+        """
+    )
+    fun observeRankedProject(id: String): Flow<RankedProject?>
+
+    @Query(
+        """
         SELECT p.*, t.rank AS rank
         FROM projects p
         INNER JOIN snapshot_items t ON t.projectId = p.id

@@ -113,6 +113,7 @@ class HomeViewModelTest {
         override suspend fun getLatestDate(): String? = datesValue()
         override fun observeSnapshotDates(): Flow<List<String>> = dates
         override fun observeLatestRankedProjects(): Flow<List<RankedProject>> = rankedProjects
+        override fun observeRankedProject(id: String): Flow<RankedProject?> = flowOf(null)
         override fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>> = rankedProjects
         override suspend fun getStarsForDate(date: String): List<ProjectStars> = emptyList()
         override suspend fun getProject(id: String): ProjectEntity? = null

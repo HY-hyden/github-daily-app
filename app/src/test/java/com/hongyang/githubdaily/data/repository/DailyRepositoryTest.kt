@@ -49,6 +49,9 @@ class DailyRepositoryTest {
         assertEquals(15, dao.lastAtomicItems.size)
         assertEquals("owner/repo-1", dao.lastAtomicProjects.first().fullName)
         assertEquals("AI工具", dao.lastAtomicProjects.first().category)
+        assertEquals("plain-1", dao.lastAtomicProjects.first().plainSummary)
+        assertEquals("ai-1", dao.lastAtomicProjects.first().aiOneLiner)
+        assertEquals("detail-1", dao.lastAtomicProjects.first().detailText)
         assertEquals(1L, dao.lastAtomicItems.first().stars)
     }
 
@@ -131,6 +134,7 @@ class DailyRepositoryTest {
         override suspend fun getLatestDate(): String? = currentDate
         override fun observeSnapshotDates(): Flow<List<String>> = flowOf(emptyList())
         override fun observeLatestRankedProjects(): Flow<List<RankedProject>> = flowOf(emptyList())
+        override fun observeRankedProject(id: String): Flow<RankedProject?> = flowOf(null)
         override fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>> = flowOf(emptyList())
         override suspend fun getStarsForDate(date: String): List<ProjectStars> = emptyList()
         override suspend fun getProject(id: String): ProjectEntity? = null
@@ -155,7 +159,7 @@ class DailyRepositoryTest {
     private fun validJson(schemaVersion: Int = 1): String {
         val items = (1..15).joinToString(",") { i ->
             """
-            {"id":"owner/repo-$i","rank":$i,"full_name":"owner/repo-$i","url":"https://github.com/owner/repo-$i","stars":$i,"language":"Rust","description":"desc","category":"AI工具"}
+            {"id":"owner/repo-$i","rank":$i,"full_name":"owner/repo-$i","url":"https://github.com/owner/repo-$i","stars":$i,"language":"Rust","description":"desc","category":"AI工具","plain_summary":"plain-$i","ai_one_liner":"ai-$i","detail_text":"detail-$i"}
             """.trimIndent()
         }
         return """

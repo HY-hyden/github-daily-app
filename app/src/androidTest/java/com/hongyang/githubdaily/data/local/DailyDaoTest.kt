@@ -123,6 +123,33 @@ class DailyDaoTest {
     }
 
     @Test
+    fun detailQueryReturnsRankAndCompleteAiText() = runTest {
+        val project = ProjectEntity(
+            id = "owner/repo",
+            fullName = "owner/repo",
+            url = "https://github.com/owner/repo",
+            stars = 7300,
+            language = "Kotlin",
+            description = "desc",
+            plainSummary = "plain",
+            aiOneLiner = "one liner",
+            detailText = "完整 AI 解读\n限制和风险\n项目较新。",
+            category = "效率",
+        )
+        dao.upsertSnapshot(SnapshotEntity("2026-12-13", "now", "source", "<html/>", 1L))
+        dao.upsertProjects(listOf(project))
+        dao.upsertItems(listOf(SnapshotItemEntity("2026-12-13", project.id, rank = 4, stars = 7300)))
+
+        val detail = dao.observeRankedProject(project.id).first()
+
+        assertNotNull(detail)
+        assertEquals(4, detail?.rank)
+        assertEquals("plain", detail?.project?.plainSummary)
+        assertEquals("one liner", detail?.project?.aiOneLiner)
+        assertEquals("完整 AI 解读\n限制和风险\n项目较新。", detail?.project?.detailText)
+    }
+
+    @Test
     fun rankedQueriesUseSnapshotRanksAndPreserveHistoricalStars() = runTest {
         val earlierDate = "2026-12-12"
         val latestDate = "2026-12-13"

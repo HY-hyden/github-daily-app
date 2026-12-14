@@ -30,7 +30,7 @@ object AppModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): GitHubDailyDatabase =
         Room.databaseBuilder(context, GitHubDailyDatabase::class.java, "github_daily.db")
-            .addMigrations(GitHubDailyDatabase.MIGRATION_1_2)
+            .addMigrations(GitHubDailyDatabase.MIGRATION_1_2, GitHubDailyDatabase.MIGRATION_2_3)
             .build()
 
     @Provides

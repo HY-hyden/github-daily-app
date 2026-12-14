@@ -19,7 +19,7 @@ import com.hongyang.githubdaily.data.local.entity.SnapshotItemEntity
         FavoriteEntity::class,
         NoteEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class GitHubDailyDatabase : RoomDatabase() {
@@ -37,6 +37,12 @@ abstract class GitHubDailyDatabase : RoomDatabase() {
                         "SELECT projects.stars FROM projects " +
                         "WHERE projects.id = snapshot_items.projectId), 0)"
                 )
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE projects ADD COLUMN detailText TEXT")
             }
         }
     }
