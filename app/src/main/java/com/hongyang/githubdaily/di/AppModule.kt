@@ -6,6 +6,8 @@ import com.hongyang.githubdaily.data.backup.RoomBackupDataSource
 import androidx.room.Room
 import com.hongyang.githubdaily.data.local.GitHubDailyDatabase
 import com.hongyang.githubdaily.data.local.dao.DailyDao
+import com.hongyang.githubdaily.data.remote.DAILY_LATEST_URLS
+import com.hongyang.githubdaily.data.remote.DAILY_REPORT_URLS
 import com.hongyang.githubdaily.data.remote.DailyApi
 import com.hongyang.githubdaily.data.repository.DailyRepository
 import com.hongyang.githubdaily.data.repository.DefaultSyncObserver
@@ -29,7 +31,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideDailyApi(client: OkHttpClient): DailyApi = DailyApi(client)
+    fun provideDailyApi(client: OkHttpClient): DailyApi =
+        DailyApi(client, DAILY_REPORT_URLS, DAILY_LATEST_URLS)
 
     @Provides
     @Singleton

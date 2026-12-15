@@ -12,25 +12,36 @@ import okhttp3.Request
 const val DAILY_REPORT_URL =
     "https://cdn.jsdelivr.net/gh/HY-hyden/github-daily-data@main/latest.json"
 
+const val DAILY_REPORT_RAW_URL =
+    "https://raw.githubusercontent.com/HY-hyden/github-daily-data/main/latest.json"
+
 val DAILY_REPORT_URLS = listOf(
     DAILY_REPORT_URL,
     "https://fastly.jsdelivr.net/gh/HY-hyden/github-daily-data@main/latest.json",
     "https://gcore.jsdelivr.net/gh/HY-hyden/github-daily-data@main/latest.json",
-    "https://raw.githubusercontent.com/HY-hyden/github-daily-data/main/latest.json",
+    DAILY_REPORT_RAW_URL,
+)
+
+val DAILY_LATEST_URLS = listOf(
+    DAILY_REPORT_RAW_URL,
+    DAILY_REPORT_URL,
+    "https://fastly.jsdelivr.net/gh/HY-hyden/github-daily-data@main/latest.json",
+    "https://gcore.jsdelivr.net/gh/HY-hyden/github-daily-data@main/latest.json",
 )
 
 open class DailyApi(
     private val client: OkHttpClient,
     private val urls: List<String> = DAILY_REPORT_URLS,
+    private val latestUrls: List<String> = urls,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    constructor(client: OkHttpClient, url: String) : this(client, listOf(url))
+    constructor(client: OkHttpClient, url: String) : this(client, listOf(url), listOf(url))
 
-    open suspend fun fetchLatest(): String = fetchRelative("latest.json")
+    open suspend fun fetchLatest(): String = fetchRelative("latest.json", latestUrls)
 
     open suspend fun fetchHistoryIndex(): List<String> {
-        val payload = fetchRelative("history-v3/index.json")
+        val payload = fetchRelative("history-v3/index.json", urls)
         return json.decodeFromString<HistoryIndexDto>(payload)
             .dates
             .filter { DATE_PATTERN.matches(it) }
@@ -40,13 +51,13 @@ open class DailyApi(
 
     open suspend fun fetchHistory(date: String): String {
         require(DATE_PATTERN.matches(date)) { "Invalid history date: $date" }
-        return fetchRelative("history-v3/$date.json")
+        return fetchRelative("history-v3/$date.json", urls)
     }
 
-    private suspend fun fetchRelative(relativePath: String): String = withContext(Dispatchers.IO) {
+    private suspend fun fetchRelative(relativePath: String, baseUrls: List<String>): String = withContext(Dispatchers.IO) {
         var lastError: IOException? = null
 
-        for (baseUrl in urls) {
+        for (baseUrl in baseUrls) {
             try {
                 val endpoint = if (relativePath == "latest.json") {
                     baseUrl

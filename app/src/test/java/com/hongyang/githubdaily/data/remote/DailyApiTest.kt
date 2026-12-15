@@ -43,6 +43,21 @@ class DailyApiTest {
         assertEquals("/fallback.json", server.takeRequest().path)
     }
 
+
+    @Test
+    fun fetchLatestUsesFreshLatestUrlsSeparatelyFromHistoryUrls() = runTest {
+        server.enqueue(MockResponse().setBody("""{"date":"2026-12-15"}"""))
+
+        val api = DailyApi(
+            client = OkHttpClient(),
+            urls = listOf(server.url("/history-base").toString()),
+            latestUrls = listOf(server.url("/latest.json").toString()),
+        )
+
+        assertEquals("""{"date":"2026-12-15"}""", api.fetchLatest())
+        assertEquals("/latest.json", server.takeRequest().path)
+    }
+
     @Test
     fun readsHistoryIndexAndDailyHistoryFile() = runTest {
         server.enqueue(MockResponse().setBody("""{"dates":["2026-12-14","bad"]}"""))
