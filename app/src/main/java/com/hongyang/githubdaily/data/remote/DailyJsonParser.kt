@@ -12,8 +12,8 @@ private val json = Json {
 fun parseDailySnapshot(raw: String): DailySnapshot {
     val snapshot = json.decodeFromString<DailySnapshot>(raw)
     require(snapshot.schemaVersion == 1) { "Unsupported schema: ${snapshot.schemaVersion}" }
-    require(snapshot.items.size == 15 || snapshot.items.size == 30) {
-        "Expected 15 or 30 items, got ${snapshot.items.size}"
+    require(snapshot.items.size in setOf(15, 30, 50)) {
+        "Expected 15, 30 or 50 items, got ${snapshot.items.size}"
     }
     return snapshot
 }
