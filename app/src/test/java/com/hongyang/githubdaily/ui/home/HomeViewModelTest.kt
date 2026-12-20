@@ -106,6 +106,7 @@ class HomeViewModelTest {
                 "2026-12-14" to listOf(
                     SnapshotItemEntity("2026-12-14", "owner/a", 1, 100),
                     SnapshotItemEntity("2026-12-14", "owner/b", 2, 90),
+                    SnapshotItemEntity("2026-12-14", "owner/c", 31, 80),
                 ),
             )
         }

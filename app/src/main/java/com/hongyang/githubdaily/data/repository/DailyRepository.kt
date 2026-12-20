@@ -1,6 +1,7 @@
 package com.hongyang.githubdaily.data.repository
 
 import com.hongyang.githubdaily.data.local.dao.DailyDao
+import com.hongyang.githubdaily.data.local.dao.SnapshotSource
 import com.hongyang.githubdaily.data.local.entity.ProjectEntity
 import com.hongyang.githubdaily.data.local.entity.SnapshotEntity
 import com.hongyang.githubdaily.data.local.entity.SnapshotItemEntity
@@ -22,7 +23,7 @@ class DailyRepository(
 
         // Backfill older dates first so the latest snapshot remains the newest project state.
         syncHistory(
-            existingSources = dao.getSnapshotSources().associate { it.date to it.sourceNote },
+            existingSources = dao.getSnapshotSources().associateBy { it.date },
             latestDate = latestSnapshot.date,
         )
         persistSnapshot(latestSnapshot)
@@ -37,7 +38,7 @@ class DailyRepository(
 }
 
 private suspend fun DailyRepository.syncHistory(
-    existingSources: Map<String, String>,
+    existingSources: Map<String, SnapshotSource>,
     latestDate: String,
 ) {
     val historyDates = try {
@@ -51,7 +52,7 @@ private suspend fun DailyRepository.syncHistory(
     val missingDates = historyDates
         .asSequence()
         .filter { date ->
-            date != latestDate && existingSources[date]?.contains(AI_HISTORY_MARKER) != true
+            date != latestDate && needsHistoryRefresh(date, existingSources[date])
         }
         .sorted()
         .take(MAX_HISTORY_BACKFILL_DAYS)
@@ -71,6 +72,16 @@ private suspend fun DailyRepository.syncHistory(
     }
 }
 
+private fun needsHistoryRefresh(date: String, source: SnapshotSource?): Boolean {
+    if (source?.sourceNote?.contains(AI_HISTORY_MARKER) != true) {
+        return true
+    }
+    if (date < EXPANDED_HISTORY_START || date > EXPANDED_HISTORY_END) {
+        return false
+    }
+    return source.itemCount < EXPANDED_HISTORY_ITEM_COUNT
+}
+
 private suspend fun DailyRepository.persistSnapshot(snapshot: DailySnapshot) {
     dao.upsertSnapshotAtomic(
         snapshot = snapshot.toEntity(),
@@ -81,6 +92,9 @@ private suspend fun DailyRepository.persistSnapshot(snapshot: DailySnapshot) {
 
 private const val MAX_HISTORY_BACKFILL_DAYS = 30
 private const val AI_HISTORY_MARKER = "AI 文案已补全"
+private const val EXPANDED_HISTORY_START = "2026-11-20"
+private const val EXPANDED_HISTORY_END = "2026-12-19"
+private const val EXPANDED_HISTORY_ITEM_COUNT = 50
 
 fun DailySnapshot.toEntity(): SnapshotEntity = SnapshotEntity(
     date = date,

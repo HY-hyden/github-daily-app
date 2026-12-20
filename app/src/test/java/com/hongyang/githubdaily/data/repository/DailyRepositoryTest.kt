@@ -95,6 +95,26 @@ class DailyRepositoryTest {
         assertEquals("2026-12-14", dao.lastAtomicSnapshot?.date)
     }
     @Test
+    fun refreshesOnlyOldHistoryDatesThatNeedExpandedSnapshots() = runTest {
+        val dao = fakeDao().apply {
+            currentDate = "2026-12-14"
+            writtenDates += listOf("2026-12-14", "2026-12-13", "2026-11-19")
+            lastAtomicSnapshot = SnapshotEntity("2026-12-14", "time", "AI 文案已补全", "", 0L)
+            lastAtomicItems = (1..30).map { SnapshotItemEntity("2026-12-14", "p-$it", it) }
+        }
+        val api = FakeApi(
+            payload = validJson(date = "2026-12-14", itemCount = 30),
+            historyIndex = listOf("2026-12-13", "2026-11-19"),
+            historyPayloads = mapOf("2026-12-13" to validJson(date = "2026-12-13", itemCount = 50)),
+        )
+
+        val result = DailyRepository(api, dao).syncLatest()
+
+        assertTrue(result.isSuccess)
+        assertEquals(listOf("2026-12-13"), api.requestedHistoryDates)
+    }
+
+    @Test
     fun invalidSchemaDoesNotOverwriteCache() = runTest {
         val dao = fakeDaoWithExistingSnapshot()
         val repo = DailyRepository(api = FakeApi(validJson(schemaVersion = 2)), dao = dao)
@@ -137,6 +157,8 @@ class DailyRepositoryTest {
         private val historyIndex: List<String> = emptyList(),
         private val historyPayloads: Map<String, String> = emptyMap(),
     ) : DailyApi(OkHttpClient()) {
+        val requestedHistoryDates = mutableListOf<String>()
+
         override suspend fun fetchLatest(): String {
             failure?.let { throw it }
             return payload ?: throw IllegalStateException("FakeApi has no payload")
@@ -144,8 +166,10 @@ class DailyRepositoryTest {
 
         override suspend fun fetchHistoryIndex(): List<String> = historyIndex
 
-        override suspend fun fetchHistory(date: String): String =
-            historyPayloads[date] ?: throw IOException("Missing fake history for $date")
+        override suspend fun fetchHistory(date: String): String {
+            requestedHistoryDates += date
+            return historyPayloads[date] ?: throw IOException("Missing fake history for $date")
+        }
     }
 
     private class RecordingSyncObserver : SyncObserver {
@@ -195,7 +219,13 @@ class DailyRepositoryTest {
         override suspend fun getSnapshotDates(): List<String> = writtenDates.toList()
 
         override suspend fun getSnapshotSources(): List<SnapshotSource> =
-            writtenDates.map { SnapshotSource(it, lastAtomicSnapshot?.sourceNote.orEmpty()) }
+            writtenDates.map {
+                SnapshotSource(
+                    date = it,
+                    sourceNote = lastAtomicSnapshot?.sourceNote.orEmpty(),
+                    itemCount = lastAtomicItems.size,
+                )
+            }
         override fun observeLatestRankedProjects(): Flow<List<RankedProject>> = flowOf(emptyList())
         override fun observeRankedProject(id: String): Flow<RankedProject?> = flowOf(null)
         override fun observeRankedProjectsSince(since: String): Flow<List<RankedProject>> = flowOf(emptyList())
@@ -251,8 +281,12 @@ class DailyRepositoryTest {
 
     private fun fakeDao(): FakeDailyDao = FakeDailyDao()
 
-    private fun validJson(schemaVersion: Int = 1, date: String = "2026-12-13"): String {
-        val items = (1..15).joinToString(",") { i ->
+    private fun validJson(
+        schemaVersion: Int = 1,
+        date: String = "2026-12-13",
+        itemCount: Int = 15,
+    ): String {
+        val items = (1..itemCount).joinToString(",") { i ->
             """
             {"id":"owner/repo-$i","rank":$i,"full_name":"owner/repo-$i","url":"https://github.com/owner/repo-$i","stars":$i,"language":"Rust","description":"desc","category":"AI工具","plain_summary":"plain-$i","ai_one_liner":"ai-$i","detail_text":"detail-$i"}
             """.trimIndent()

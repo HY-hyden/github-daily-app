@@ -51,7 +51,17 @@ interface DailyDao {
     @Query("SELECT date FROM snapshots ORDER BY date DESC")
     suspend fun getSnapshotDates(): List<String>
 
-    @Query("SELECT date, sourceNote FROM snapshots ORDER BY date DESC")
+    @Query(
+        """
+        SELECT snapshots.date AS date,
+               snapshots.sourceNote AS sourceNote,
+               COUNT(snapshot_items.projectId) AS itemCount
+        FROM snapshots
+        LEFT JOIN snapshot_items ON snapshot_items.date = snapshots.date
+        GROUP BY snapshots.date
+        ORDER BY snapshots.date DESC
+        """
+    )
     suspend fun getSnapshotSources(): List<SnapshotSource>
 
     @Query(

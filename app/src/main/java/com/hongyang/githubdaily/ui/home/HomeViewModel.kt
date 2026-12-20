@@ -33,6 +33,7 @@ enum class HomePeriod(val label: String) {
     MONTH("本月"),
 }
 
+private const val DAILY_RANK_COUNT = 30
 private const val WEEKLY_LIMIT = 50
 private const val MONTHLY_LIMIT = 100
 
@@ -144,6 +145,7 @@ class HomeViewModel @Inject constructor(
             compareDate
                 ?.let { dao.getItems(it) }
                 .orEmpty()
+                .filter { it.rank <= DAILY_RANK_COUNT }
                 .map { it.projectId }
                 .toSet()
         } else {
