@@ -28,9 +28,13 @@ import kotlinx.coroutines.launch
 
 enum class HomePeriod(val label: String) {
     TODAY("今日"),
+    NEW("新增"),
     WEEK("本周"),
     MONTH("本月"),
 }
+
+private const val WEEKLY_LIMIT = 50
+private const val MONTHLY_LIMIT = 100
 
 data class HomeProject(
     val id: String,
@@ -45,6 +49,7 @@ data class HomeProject(
     val growth: Long?,
     val usability: String,
     val difficulty: String,
+    val isNew: Boolean = false,
     val category: HomeCategory? = null,
 )
 
@@ -97,7 +102,7 @@ class HomeViewModel @Inject constructor(
         combine(dao.observeSnapshotDates(), _period) { dates, period ->
             val latest = dates.firstOrNull()
             when (period) {
-                HomePeriod.TODAY -> PeriodQuery.Today
+                HomePeriod.TODAY, HomePeriod.NEW -> PeriodQuery.Today
                 HomePeriod.WEEK -> latest
                     ?.let { safeParseDate(it)?.minusDays(6)?.toString() }
                     ?.let { PeriodQuery.Since(it) }
@@ -135,9 +140,25 @@ class HomeViewModel @Inject constructor(
             ?.let { dao.getStarsForDate(it) }
             .orEmpty()
             .associate { it.id to it.stars }
-
-        val homeProjects = projects.mapIndexed { index, ranked ->
+        val yesterdayIds = if (period == HomePeriod.TODAY || period == HomePeriod.NEW) {
+            compareDate
+                ?.let { dao.getItems(it) }
+                .orEmpty()
+                .map { it.projectId }
+                .toSet()
+        } else {
+            emptySet()
+        }
+        val limitedProjects = when (period) {
+            HomePeriod.WEEK -> projects.take(WEEKLY_LIMIT)
+            HomePeriod.MONTH -> projects.take(MONTHLY_LIMIT)
+            HomePeriod.TODAY, HomePeriod.NEW -> projects
+        }
+        val mappedProjects = limitedProjects.mapIndexed { index, ranked ->
             val before = starsBefore[ranked.project.id]
+            val isNew = (period == HomePeriod.TODAY || period == HomePeriod.NEW) &&
+                compareDate != null &&
+                ranked.project.id !in yesterdayIds
             HomeProject(
                 id = ranked.project.id,
                 rank = if (period == HomePeriod.TODAY) ranked.rank else index + 1,
@@ -151,6 +172,7 @@ class HomeViewModel @Inject constructor(
                 growth = before?.let { ranked.project.stars - it },
                 usability = DEFAULT_USABILITY,
                 difficulty = DEFAULT_DIFFICULTY,
+                isNew = isNew,
                 category = resolveHomeCategory(
                     rawCategory = ranked.project.category,
                     fullName = ranked.project.fullName,
@@ -158,6 +180,13 @@ class HomeViewModel @Inject constructor(
                 ),
             )
         }.filter { category.matchesProject(it.category) }
+        val homeProjects = if (period == HomePeriod.NEW) {
+            mappedProjects
+                .filter { it.isNew }
+                .mapIndexed { index, project -> project.copy(rank = index + 1) }
+        } else {
+            mappedProjects
+        }
 
         HomeCore(
             date = latestDate,
@@ -248,7 +277,10 @@ class HomeViewModel @Inject constructor(
     private fun growthCompareDate(period: HomePeriod, dates: List<String>): String? {
         val latest = dates.firstOrNull() ?: return null
         return when (period) {
-            HomePeriod.TODAY -> dates.getOrNull(1)
+            HomePeriod.TODAY, HomePeriod.NEW -> {
+                val yesterday = safeParseDate(latest)?.minusDays(1)?.toString()
+                dates.firstOrNull { it == yesterday }
+            }
             HomePeriod.WEEK -> boundaryOrNull(latest, 6, dates)
             HomePeriod.MONTH -> boundaryOrNull(latest, 29, dates)
         }

@@ -64,6 +64,27 @@ class HomeScreenTest {
     }
 
     @Test
+    fun cardShowsNewBadge() {
+        composeTestRule.setContent {
+            ProjectCard(
+                project = DailyProject(
+                    id = "owner/repo",
+                    rank = 1,
+                    fullName = "owner/repo",
+                    url = "https://github.com/owner/repo",
+                    stars = 12,
+                    language = "Kotlin",
+                    description = "项目描述",
+                ),
+                onClick = {},
+                isNew = true,
+            )
+        }
+
+        composeTestRule.onNodeWithText("新增").assertIsDisplayed()
+    }
+
+    @Test
     fun cardFallsBackWhenSummaryFieldsAreMissing() {
         composeTestRule.setContent {
             ProjectCard(
@@ -129,7 +150,7 @@ class HomeScreenTest {
 
         composeTestRule.onNodeWithText("GitHub 日报").assertIsDisplayed()
         composeTestRule.onNodeWithText("今日快照 · 2026-12-13").assertIsDisplayed()
-        listOf("今日", "本周", "本月", "全部", "AI", "开发", "系统", "手机", "影音", "效率")
+        listOf("今日", "新增", "本周", "本月", "全部", "AI", "开发", "系统", "手机", "影音", "效率")
             .forEach { composeTestRule.onNodeWithText(it).assertExists() }
 
         composeTestRule.onNodeWithText("03").performClick()

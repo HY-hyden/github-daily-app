@@ -58,6 +58,7 @@ fun ProjectCard(
     isFavorite: Boolean = false,
     growth: Long? = null,
     selected: Boolean = false,
+    isNew: Boolean = false,
 ) {
     val border = if (selected) {
         BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
@@ -115,6 +116,18 @@ fun ProjectCard(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (isNew) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "新增",
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Color(0xFF2E7D32).copy(alpha = 0.12f))
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF2E7D32),
+                        )
+                    }
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
                         text = "★${formatCount(project.stars)}",

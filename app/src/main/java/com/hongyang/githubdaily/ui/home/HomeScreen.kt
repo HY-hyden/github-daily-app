@@ -111,7 +111,7 @@ private fun HomeBody(
     when {
         state.isLoading -> LoadingState()
         state.projects.isEmpty() && state.error != null -> ErrorState(message = state.error, onRetry = onRefresh)
-        state.projects.isEmpty() -> EmptyState(onRefresh = onRefresh)
+        state.projects.isEmpty() -> EmptyState(period = state.period, onRefresh = onRefresh)
         else -> {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (state.error != null) {
@@ -131,6 +131,7 @@ private fun HomeBody(
                             growth = item.growth,
                             selected = item.id in state.selectedIds,
                             isFavorite = item.fullName in state.favoriteFullNames,
+                            isNew = item.isNew,
                         )
                     }
                 }
@@ -238,7 +239,7 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun EmptyState(onRefresh: () -> Unit) {
+private fun EmptyState(period: HomePeriod, onRefresh: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -247,12 +248,16 @@ private fun EmptyState(onRefresh: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "暂无数据",
+            text = if (period == HomePeriod.NEW) "今天没有新增项目" else "暂无数据",
             style = MaterialTheme.typography.titleMedium,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "点击刷新获取今天的 GitHub 日报",
+            text = if (period == HomePeriod.NEW) {
+                "今天没有新上榜项目，或暂无可对比的昨日数据"
+            } else {
+                "点击刷新获取今天的 GitHub 日报"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

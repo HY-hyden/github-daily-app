@@ -45,7 +45,7 @@ class NotificationHelper @Inject constructor(
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("GitHub 日报已更新")
-            .setContentText("$date 的 15 个热门项目已经准备好")
+            .setContentText("$date 的热门项目已经准备好")
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

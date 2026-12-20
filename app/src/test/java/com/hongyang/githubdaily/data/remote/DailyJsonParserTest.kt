@@ -31,6 +31,26 @@ class DailyJsonParserTest {
     }
 
     @Test
+    fun parsesThirtyItems() {
+        val json = """
+        {
+          "schema_version": 1,
+          "date": "2026-12-20",
+          "generated_at": "2026-12-20T04:00:00+08:00",
+          "source_note": "source",
+          "report_html": "<html></html>",
+          "items": [${(1..30).joinToString(",") { i ->
+            "{\"id\":\"owner/repo-$i\",\"rank\":$i,\"full_name\":\"owner/repo-$i\",\"url\":\"https://github.com/owner/repo-$i\",\"stars\":$i,\"language\":\"Rust\",\"description\":\"desc\"}"
+          }}]
+        }
+        """.trimIndent()
+
+        val snapshot = parseDailySnapshot(json)
+        assertEquals(30, snapshot.items.size)
+        assertEquals("owner/repo-30", snapshot.items.last().fullName)
+    }
+
+    @Test
     fun missingSummariesAndDetailDefaultToEmpty() {
         val json = """
         {

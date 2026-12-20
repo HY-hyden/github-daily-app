@@ -15,6 +15,7 @@ import com.hongyang.githubdaily.data.local.entity.SnapshotEntity
 import com.hongyang.githubdaily.data.local.entity.SnapshotItemEntity
 import com.hongyang.githubdaily.data.remote.DailyApi
 import com.hongyang.githubdaily.ui.selection.SelectionStore
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -90,6 +91,84 @@ class HomeViewModelTest {
         advanceUntilIdle()
     }
 
+    @Test
+    fun newPeriodShowsOnlyProjectsAbsentFromYesterday() = runTest(mainDispatcherRule.dispatcher) {
+        val dao = FakeDailyDao().apply {
+            dates = flowOf(listOf("2026-12-15", "2026-12-14"))
+            rankedProjects = flowOf(
+                listOf(
+                    rankedProject("owner/a", rank = 1),
+                    rankedProject("owner/b", rank = 2),
+                    rankedProject("owner/c", rank = 3),
+                ),
+            )
+            itemsByDate = mapOf(
+                "2026-12-14" to listOf(
+                    SnapshotItemEntity("2026-12-14", "owner/a", 1, 100),
+                    SnapshotItemEntity("2026-12-14", "owner/b", 2, 90),
+                ),
+            )
+        }
+        val viewModel = HomeViewModel(dao, dailyRepositoryForTest(dao), SelectionStore())
+        val collectionJob = launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        viewModel.setPeriod(HomePeriod.NEW)
+        advanceUntilIdle()
+        assertEquals(listOf("owner/c"), viewModel.uiState.value.projects.map { it.id })
+        assertEquals(1, viewModel.uiState.value.projects.single().rank)
+        assertEquals(true, viewModel.uiState.value.projects.single().isNew)
+
+        viewModel.setPeriod(HomePeriod.TODAY)
+        advanceUntilIdle()
+        assertEquals(
+            listOf("owner/c"),
+            viewModel.uiState.value.projects.filter { it.isNew }.map { it.id },
+        )
+
+        collectionJob.cancel()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun weekAndMonthListsRespectFiftyAndOneHundredLimits() = runTest(mainDispatcherRule.dispatcher) {
+        val latest = LocalDate.of(2026, 12, 20)
+        val dao = FakeDailyDao().apply {
+            dates = flowOf((0..29).map { latest.minusDays(it.toLong()).toString() })
+            rankedProjects = flowOf(
+                (1..120).map { index -> rankedProject("owner/repo-$index", rank = index) },
+            )
+        }
+        val viewModel = HomeViewModel(dao, dailyRepositoryForTest(dao), SelectionStore())
+        val collectionJob = launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        viewModel.setPeriod(HomePeriod.WEEK)
+        advanceUntilIdle()
+        assertEquals(50, viewModel.uiState.value.projects.size)
+
+        viewModel.setPeriod(HomePeriod.MONTH)
+        advanceUntilIdle()
+        assertEquals(100, viewModel.uiState.value.projects.size)
+
+        collectionJob.cancel()
+        advanceUntilIdle()
+    }
+
+    private fun rankedProject(id: String, rank: Int): RankedProject = RankedProject(
+        project = ProjectEntity(
+            id = id,
+            fullName = id,
+            url = "https://github.com/$id",
+            stars = 1000L - rank,
+            language = "Kotlin",
+            description = "Project $id",
+            plainSummary = "Plain $id",
+            aiOneLiner = "AI $id",
+        ),
+        rank = rank,
+    )
+
     private fun dailyRepositoryForTest(dao: DailyDao) = com.hongyang.githubdaily.data.repository.DailyRepository(
         api = DailyApi(OkHttpClient()),
         dao = dao,
@@ -110,6 +189,7 @@ class HomeViewModelTest {
     private class FakeDailyDao : DailyDao {
         var dates: Flow<List<String>> = flowOf(emptyList())
         var rankedProjects: Flow<List<RankedProject>> = flowOf(emptyList())
+        var itemsByDate: Map<String, List<SnapshotItemEntity>> = emptyMap()
 
         override suspend fun upsertSnapshot(snapshot: SnapshotEntity) = Unit
         override suspend fun upsertProjects(projects: List<ProjectEntity>) = Unit
@@ -146,7 +226,8 @@ class HomeViewModelTest {
         override fun observeNote(fullName: String): Flow<NoteEntity?> = flowOf(null)
         override suspend fun getStarsForDate(date: String): List<ProjectStars> = emptyList()
         override suspend fun getProject(id: String): ProjectEntity? = null
-        override suspend fun getItems(date: String): List<SnapshotItemEntity> = emptyList()
+        override suspend fun getItems(date: String): List<SnapshotItemEntity> =
+            itemsByDate[date].orEmpty()
         override suspend fun getProjectsForDate(date: String): List<ProjectEntity> = emptyList()
         override suspend fun upsertFavorite(favorite: FavoriteEntity) = Unit
         override suspend fun getFavorite(fullName: String): FavoriteEntity? = null
